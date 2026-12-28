@@ -3,7 +3,7 @@
  "architecture": "Architecture", "exampleNote": "Example with fictional data",
  "search": "Find a component", "light": "Light", "dark": "Dark", "print": "Print", "present": "Present", "stop": "Stop", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "fit": "Fit to screen", "previous": "Previous", "next": "Next", "again": "Start again",
  "use": "Use", "read": "Read", "edit": "Edit", "manage": "Manage", "noAccess": "none",
- "none": "No data", "public": "Public", "internal": "Internal", "confidential": "Confidential", "sensitive": "Sensitive",
+ "none": "No data", "unknown": "Not filled in", "public": "Public", "internal": "Internal", "confidential": "Confidential", "sensitive": "Sensitive",
  "high": "High", "medium": "Medium", "low": "Low", "risk_high": "High risk", "risk_medium": "Medium risk", "risk_low": "Low risk",
  "open": "Open", "partly": "Partly covered", "covered": "Covered",
  "existing": "Existing", "new": "New", "changing": "Changing", "unconfirmed": "Unconfirmed",

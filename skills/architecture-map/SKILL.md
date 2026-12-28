@@ -12,7 +12,7 @@ Paths below are relative to this skill folder. Write maps and output to the user
 ## Steps
 
 1. **Collect the facts.** Read the design, notes and exports the user has. If you may look at the tenant, only read, change nothing.
-2. **Write the JSON.** Start from `examples/minimal-nl.json` (small) or `examples/hr-assistant.json` (complete). Remove all fictional content, including `"example": true`. All fields are in `references/data-model.md`.
+2. **Write the JSON.** Start from `examples/minimal-nl.json` (small), `examples/hr-assistant.json` (complete) or `examples/customer-service-multi-agent.json` (several agents). Remove all fictional content, including `"example": true`. All fields are in `references/data-model.md`.
 3. **Check:** `python3 scripts/build.py <map.json> --check`. An ERROR blocks the build. Go through every WARNING.
 4. **Build:** `python3 scripts/build.py <map.json> --out <folder> --png --pdf`
 5. **Look at the result.** Open the PNG and check lines, labels and texts. Check each story step with `#view=story&step=3` behind the address.

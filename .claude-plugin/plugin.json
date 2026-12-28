@@ -1,6 +1,6 @@
 {
   "name": "copilot-architecture-map",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Clickable architecture maps of Copilot Studio, Power Platform, Foundry and Azure solutions from one JSON file.",
   "author": { "name": "Dennis van Waas" },
   "license": "MIT",

@@ -82,6 +82,7 @@ def check(d):
             if k.get(end) not in ids: err.append(f"connection {k['id']}: unknown component '{k.get(end)}'")
         if not k.get("what"): err.append(f"connection {k['id']}: 'what' is missing")
         if k.get("class", "none") not in CLASSES: err.append(f"connection {k['id']}: unknown data class")
+        if not k.get("class"): warn.append(f"connection {k['id']}: data class is not filled in")
         if not k.get("identity"): warn.append(f"connection {k['id']}: identity is not filled in")
     links = {k["id"] for k in d["connections"]}
     if len(links) != len(d["connections"]): err.append("two connections have the same id")
@@ -294,7 +295,7 @@ def layout_lines(d, comps, col_x):
         left = col_x[g] + CARD_W; right = col_x[g + 1] if g + 1 < len(col_x) else left + ZONE_GAP + 2 * PAD
         # Lines going down turn first when they start at the bottom: that saves crossings.
         l.sort(key=lambda r: (-r["pa"][1] if r["pb"][1] > r["pa"][1] else r["pa"][1]) * (1 if r["side_a"] == "r" else -1))
-        n = len(l); step = min(13, (right - left - 30) / max(n, 1))
+        n = len(l); step = min(13, max((right - left - 30) / max(n, 1), min(6.5, (right - left - 16) / max(n, 1))))
         for i, r in enumerate(l): gx[g][id(r)] = (left + right) / 2 + (i - (n - 1) / 2) * step
     for r in lines:
         (ax, ay), (bx, by), shape = r["pa"], r["pb"], r["shape"]

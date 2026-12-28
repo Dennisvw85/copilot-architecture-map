@@ -1,0 +1,1626 @@
+{
+  "title": "Customer service assistant",
+  "customer": "Example Retail",
+  "version": "Design 1.0",
+  "date": "28 December 2026",
+  "author": "Your company",
+  "language": "en",
+  "example": true,
+  "summary": "Service staff ask one assistant in Teams. It divides the work between specialist agents for orders, returns, invoices and faults. Refunds above 250 euros always go to a person.",
+  "zones": [
+    {
+      "id": "identity",
+      "name": "Microsoft Entra ID",
+      "subtitle": "Who you are and what you can reach",
+      "position": "top"
+    },
+    {
+      "id": "people",
+      "name": "People",
+      "subtitle": "Example Retail",
+      "column": 1
+    },
+    {
+      "id": "m365",
+      "name": "Microsoft 365",
+      "subtitle": "Tenant Example Retail",
+      "column": 2
+    },
+    {
+      "id": "powerplatform",
+      "name": "Power Platform",
+      "subtitle": "Environment Service - Prod",
+      "column": 3
+    },
+    {
+      "id": "foundry",
+      "name": "Microsoft Foundry",
+      "subtitle": "Project service-manuals",
+      "column": 4
+    },
+    {
+      "id": "azure",
+      "name": "Azure",
+      "subtitle": "Resource group rg-service-prod",
+      "column": 4
+    },
+    {
+      "id": "external",
+      "name": "Outside Microsoft",
+      "subtitle": "Existing systems",
+      "column": 5
+    },
+    {
+      "id": "operations",
+      "name": "Operations and security",
+      "subtitle": "For the whole solution",
+      "position": "bottom"
+    }
+  ],
+  "roles": [
+    {
+      "id": "employee",
+      "name": "Service employee",
+      "group": "sg-service-staff",
+      "description": "Asks questions and requests refunds."
+    },
+    {
+      "id": "lead",
+      "name": "Team lead",
+      "group": "sg-service-leads",
+      "description": "Approves refunds above 250 euros and maintains the rules."
+    },
+    {
+      "id": "maker",
+      "name": "Maker",
+      "group": "sg-pp-makers-service",
+      "description": "Builds in Dev. Cannot write in production."
+    },
+    {
+      "id": "admin",
+      "name": "Platform admin",
+      "group": "sg-platform-admins",
+      "description": "Manages environments, releases and Azure. Rights are activated temporarily."
+    }
+  ],
+  "environments": [
+    {
+      "id": "dev",
+      "name": "Service - Dev",
+      "type": "Sandbox",
+      "purpose": "Building with test data",
+      "access": "sg-pp-makers-service"
+    },
+    {
+      "id": "test",
+      "name": "Service - Test",
+      "type": "Sandbox",
+      "purpose": "Acceptance test with a fixed set of questions per agent",
+      "access": "sg-service-testers",
+      "gate": "Maker requests, team lead approves"
+    },
+    {
+      "id": "prod",
+      "name": "Service - Prod",
+      "type": "Production",
+      "purpose": "Daily use by customer service",
+      "access": "sg-service-staff",
+      "gate": "Team lead requests, platform admin approves"
+    }
+  ],
+  "components": [
+    {
+      "id": "groups",
+      "name": "Access groups",
+      "short": "Permissions through groups",
+      "icon": "users",
+      "zone": "identity",
+      "what": "Who may use an agent or approve a refund depends on group membership.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Identity team",
+      "source": "Design"
+    },
+    {
+      "id": "ca",
+      "name": "Conditional Access",
+      "short": "Sign-in with MFA",
+      "icon": "conditional-access",
+      "zone": "identity",
+      "what": "Staff sign in with multifactor authentication on a managed device.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Identity team",
+      "source": "Design"
+    },
+    {
+      "id": "mi",
+      "name": "Managed identity",
+      "short": "Azure without passwords",
+      "icon": "managed-identity",
+      "zone": "identity",
+      "what": "The gateway and the Foundry agent reach Azure services without a stored password.",
+      "status": "new",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Cloud team",
+      "source": "Design"
+    },
+    {
+      "id": "employee",
+      "name": "Service employee",
+      "short": "Helps the customer",
+      "icon": "user",
+      "zone": "people",
+      "row": 3,
+      "what": "Has the customer on the phone and asks the assistant for help.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "employee",
+          "level": "use",
+          "via": "sg-service-staff"
+        }
+      ],
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Customer service",
+      "source": "Design"
+    },
+    {
+      "id": "lead",
+      "name": "Team lead",
+      "short": "Approves large refunds",
+      "icon": "users",
+      "zone": "people",
+      "row": 1,
+      "what": "Decides on every refund above 250 euros.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "lead",
+          "level": "use",
+          "via": "sg-service-leads"
+        }
+      ],
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Customer service",
+      "source": "Design"
+    },
+    {
+      "id": "teams",
+      "name": "Microsoft Teams",
+      "short": "Channel for the assistant",
+      "icon": "teams",
+      "zone": "m365",
+      "row": 3,
+      "what": "The place where staff talk to the assistant.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "employee",
+          "level": "use",
+          "via": "Microsoft 365 license"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Questions and answers",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Workplace team",
+      "source": "Design"
+    },
+    {
+      "id": "policies",
+      "name": "SharePoint policies",
+      "short": "Return and warranty rules",
+      "icon": "sharepoint",
+      "zone": "m365",
+      "row": 5,
+      "what": "The current rules for returns and warranty, one document per product group.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "employee",
+          "level": "read",
+          "via": "sg-service-staff"
+        },
+        {
+          "role": "lead",
+          "level": "edit",
+          "via": "sg-service-leads"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "internal",
+        "kind": "Policy documents",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Customer service",
+      "source": "Design"
+    },
+    {
+      "id": "approvals",
+      "name": "Approvals in Teams",
+      "short": "Approve or reject",
+      "icon": "teams",
+      "zone": "m365",
+      "row": 1,
+      "what": "The team lead sees amount, reason and order, and approves or rejects.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "lead",
+          "level": "use",
+          "via": "sg-service-leads"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Refund requests",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Workplace team",
+      "source": "Design"
+    },
+    {
+      "id": "main",
+      "name": "Service assistant",
+      "short": "Main agent, divides the work",
+      "icon": "copilot-studio",
+      "zone": "powerplatform",
+      "col": 1,
+      "row": 4,
+      "what": "Works out what the question is about and hands it to the right specialist. Answers in one voice.",
+      "status": "new",
+      "where": {
+        "Environment": "Service - Prod"
+      },
+      "permissions": [
+        {
+          "role": "employee",
+          "level": "use",
+          "via": "sg-service-staff"
+        },
+        {
+          "role": "maker",
+          "level": "read",
+          "via": "sg-pp-makers-service, edits only in Dev"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Conversation",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "usage",
+        "model": "Copilot Credits",
+        "note": "Measure usage in a pilot before setting a budget"
+      },
+      "security": [
+        "Only answers from connected sources",
+        "No web search",
+        "Passes on only what the specialist needs"
+      ],
+      "perEnvironment": {
+        "dev": "Test data only",
+        "test": "Copy of 200 anonymised orders"
+      },
+      "owner": "Service platform team",
+      "source": "Design"
+    },
+    {
+      "id": "orders",
+      "name": "Order agent",
+      "short": "Status and delivery",
+      "icon": "copilot-studio",
+      "zone": "powerplatform",
+      "col": 2,
+      "row": 3,
+      "what": "Looks up orders and delivery status. Can only read.",
+      "status": "new",
+      "where": {
+        "Environment": "Service - Prod"
+      },
+      "permissions": [
+        {
+          "role": "employee",
+          "level": "use",
+          "via": "Through the service assistant"
+        },
+        {
+          "role": "maker",
+          "level": "read",
+          "via": "sg-pp-makers-service, edits only in Dev"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Order details",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "usage",
+        "model": "Copilot Credits",
+        "note": "Measure usage in a pilot before setting a budget"
+      },
+      "security": [
+        "Read-only actions"
+      ],
+      "owner": "Service platform team",
+      "source": "Design"
+    },
+    {
+      "id": "returns",
+      "name": "Returns agent",
+      "short": "Rules, returns and refunds",
+      "icon": "copilot-studio",
+      "zone": "powerplatform",
+      "col": 2,
+      "row": 5,
+      "what": "Checks the return rules and prepares a refund. Never pays out by itself.",
+      "status": "new",
+      "where": {
+        "Environment": "Service - Prod"
+      },
+      "permissions": [
+        {
+          "role": "employee",
+          "level": "use",
+          "via": "Through the service assistant"
+        },
+        {
+          "role": "maker",
+          "level": "read",
+          "via": "sg-pp-makers-service, edits only in Dev"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Order, reason and amount",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "usage",
+        "model": "Copilot Credits",
+        "note": "Measure usage in a pilot before setting a budget"
+      },
+      "security": [
+        "Cannot reach the payment system directly"
+      ],
+      "owner": "Service platform team",
+      "source": "Design"
+    },
+    {
+      "id": "invoices",
+      "name": "Invoice agent",
+      "short": "Invoices and payments",
+      "icon": "copilot-studio",
+      "zone": "powerplatform",
+      "col": 2,
+      "row": 4,
+      "what": "Explains invoices and shows whether they are paid. Can only read.",
+      "status": "new",
+      "where": {
+        "Environment": "Service - Prod"
+      },
+      "permissions": [
+        {
+          "role": "employee",
+          "level": "use",
+          "via": "Through the service assistant"
+        },
+        {
+          "role": "maker",
+          "level": "read",
+          "via": "sg-pp-makers-service, edits only in Dev"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Invoice details",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "usage",
+        "model": "Copilot Credits",
+        "note": "Measure usage in a pilot before setting a budget"
+      },
+      "security": [
+        "Bank account numbers are hidden by the gateway"
+      ],
+      "owner": "Service platform team",
+      "source": "Design"
+    },
+    {
+      "id": "faults",
+      "name": "Fault agent",
+      "short": "Solves product problems",
+      "icon": "copilot-studio",
+      "zone": "powerplatform",
+      "col": 2,
+      "row": 1,
+      "what": "Goes through the solution step by step and books a technician when that does not help.",
+      "status": "new",
+      "where": {
+        "Environment": "Service - Prod"
+      },
+      "permissions": [
+        {
+          "role": "employee",
+          "level": "use",
+          "via": "Through the service assistant"
+        },
+        {
+          "role": "maker",
+          "level": "read",
+          "via": "sg-pp-makers-service, edits only in Dev"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "internal",
+        "kind": "Product and symptoms",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "usage",
+        "model": "Copilot Credits",
+        "note": "Measure usage in a pilot before setting a budget"
+      },
+      "owner": "Service platform team",
+      "source": "Design"
+    },
+    {
+      "id": "refund",
+      "name": "Process refund",
+      "short": "Flow in Power Automate",
+      "icon": "power-automate",
+      "zone": "powerplatform",
+      "col": 3,
+      "row": 4.5,
+      "what": "Checks the amount, asks for approval above 250 euros and sends the refund.",
+      "status": "new",
+      "where": {
+        "Environment": "Service - Prod"
+      },
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Order, amount and approval",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "included",
+        "model": "Part of the agent",
+        "note": "Check the license for premium connectors"
+      },
+      "security": [
+        "The limit is a fixed rule in the flow",
+        "A refund can be sent only once per order line"
+      ],
+      "owner": "Service platform team",
+      "source": "Design"
+    },
+    {
+      "id": "book",
+      "name": "Book technician",
+      "short": "Flow in Power Automate",
+      "icon": "power-automate",
+      "zone": "powerplatform",
+      "col": 3,
+      "row": 1.5,
+      "what": "Finds the first free slot and creates the work order.",
+      "status": "new",
+      "where": {
+        "Environment": "Service - Prod"
+      },
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Address and time slot",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "included",
+        "model": "Part of the agent",
+        "note": "Check the license for premium connectors"
+      },
+      "owner": "Service platform team",
+      "source": "Design"
+    },
+    {
+      "id": "crm",
+      "name": "Dynamics 365",
+      "short": "Customer cases and visits",
+      "icon": "dataverse",
+      "zone": "powerplatform",
+      "col": 2,
+      "row": 2,
+      "what": "Holds customer cases and work orders. Everything the agents cannot solve ends up here with a person.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "employee",
+          "level": "edit",
+          "via": "Security role Customer Service"
+        },
+        {
+          "role": "lead",
+          "level": "edit",
+          "via": "Security role Service Manager"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Customers, cases and visits",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "fixed",
+        "model": "License per user"
+      },
+      "owner": "CRM team",
+      "source": "Design"
+    },
+    {
+      "id": "manual",
+      "name": "Manual agent",
+      "short": "Agent in Foundry",
+      "icon": "foundry-agent",
+      "zone": "foundry",
+      "col": 1,
+      "row": 1,
+      "what": "Searches 4,000 pages of product manuals and gives the page number with every step. Uses a language model with a fixed version.",
+      "status": "new",
+      "permissions": [
+        {
+          "role": "maker",
+          "level": "read",
+          "via": "sg-pp-makers-service"
+        },
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "internal",
+        "kind": "Product manuals",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "usage",
+        "model": "Azure usage"
+      },
+      "security": [
+        "Says so when the manual has no answer"
+      ],
+      "owner": "Cloud team",
+      "source": "Design"
+    },
+    {
+      "id": "search",
+      "name": "Azure AI Search",
+      "short": "Index of the manuals",
+      "icon": "ai-search",
+      "zone": "azure",
+      "col": 2,
+      "row": 1,
+      "what": "Finds the right pages by product and symptom.",
+      "status": "new",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "internal",
+        "kind": "Text from manuals",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "fixed",
+        "model": "Fixed per month"
+      },
+      "owner": "Cloud team",
+      "source": "Design"
+    },
+    {
+      "id": "apim",
+      "name": "API Management",
+      "short": "Gateway to other systems",
+      "icon": "api-management",
+      "zone": "azure",
+      "col": 1,
+      "row": 2,
+      "what": "The only way to the order and finance systems. Allows five actions and records every call.",
+      "status": "new",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Calls and results",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "fixed",
+        "model": "Fixed per month"
+      },
+      "security": [
+        "Only five permitted actions",
+        "Limit on calls per minute"
+      ],
+      "owner": "Cloud team",
+      "source": "Design"
+    },
+    {
+      "id": "ordersys",
+      "name": "Order system",
+      "short": "Orders and deliveries",
+      "icon": "external-system",
+      "zone": "external",
+      "row": 4,
+      "what": "The source for orders and delivery status.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Through the supplier"
+        }
+      ],
+      "data": {
+        "class": "confidential",
+        "kind": "Orders and addresses",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Logistics",
+      "source": "Design"
+    },
+    {
+      "id": "finance",
+      "name": "Finance system",
+      "short": "Invoices and refunds",
+      "icon": "external-system",
+      "zone": "external",
+      "row": 5,
+      "what": "The source for invoices. Carries out approved refunds.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "read",
+          "via": "Read-only role for support"
+        }
+      ],
+      "data": {
+        "class": "sensitive",
+        "kind": "Invoices and payments",
+        "region": "EU",
+        "retention": "Follows the retention policy"
+      },
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Finance",
+      "source": "Design"
+    },
+    {
+      "id": "dlp",
+      "name": "Data policies",
+      "short": "Which connectors are allowed",
+      "icon": "power-platform",
+      "zone": "operations",
+      "what": "Blocks connectors that are not needed in this environment.",
+      "status": "new",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Service platform team",
+      "source": "Design"
+    },
+    {
+      "id": "purview",
+      "name": "Microsoft Purview",
+      "short": "Labels and audit log",
+      "icon": "purview",
+      "zone": "operations",
+      "what": "Labels documents and keeps the audit log.",
+      "status": "existing",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Security team",
+      "source": "Design"
+    },
+    {
+      "id": "insights",
+      "name": "Application Insights",
+      "short": "Failures and usage",
+      "icon": "application-insights",
+      "zone": "operations",
+      "what": "Shows which specialist was chosen, how long it took and what failed.",
+      "status": "new",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "cost": {
+        "type": "usage",
+        "model": "Azure usage"
+      },
+      "owner": "Cloud team",
+      "source": "Design"
+    },
+    {
+      "id": "budget",
+      "name": "Budget and alert",
+      "short": "Azure Cost Management",
+      "icon": "cost",
+      "zone": "operations",
+      "what": "Warns at 50, 80 and 100 percent of the monthly budget.",
+      "status": "new",
+      "permissions": [
+        {
+          "role": "admin",
+          "level": "manage",
+          "via": "Role activated temporarily through PIM"
+        }
+      ],
+      "cost": {
+        "type": "included",
+        "model": "Existing license"
+      },
+      "owner": "Service platform team",
+      "source": "Design"
+    }
+  ],
+  "connections": [
+    {
+      "id": "ask",
+      "from": "employee",
+      "to": "teams",
+      "what": "Asks for help",
+      "identity": "Account of the employee",
+      "class": "confidential"
+    },
+    {
+      "id": "chat",
+      "from": "teams",
+      "to": "main",
+      "what": "Passes on",
+      "identity": "Account of the employee",
+      "class": "confidential"
+    },
+    {
+      "id": "toorders",
+      "from": "main",
+      "to": "orders",
+      "what": "Order question",
+      "identity": "Account of the employee",
+      "class": "confidential"
+    },
+    {
+      "id": "toreturns",
+      "from": "main",
+      "to": "returns",
+      "what": "Return",
+      "identity": "Account of the employee",
+      "class": "confidential"
+    },
+    {
+      "id": "toinvoices",
+      "from": "main",
+      "to": "invoices",
+      "what": "Invoice question",
+      "identity": "Account of the employee",
+      "class": "confidential"
+    },
+    {
+      "id": "tofaults",
+      "from": "main",
+      "to": "faults",
+      "what": "Product problem",
+      "identity": "Account of the employee",
+      "class": "internal"
+    },
+    {
+      "id": "handover",
+      "from": "main",
+      "to": "crm",
+      "what": "Creates a case",
+      "identity": "Account of the employee",
+      "class": "confidential"
+    },
+    {
+      "id": "rules",
+      "from": "returns",
+      "to": "policies",
+      "what": "Reads the rules",
+      "identity": "Account of the employee",
+      "class": "internal"
+    },
+    {
+      "id": "startrefund",
+      "from": "returns",
+      "to": "refund",
+      "what": "Requests refund",
+      "identity": "Account of the employee",
+      "class": "confidential"
+    },
+    {
+      "id": "askapproval",
+      "from": "refund",
+      "to": "approvals",
+      "what": "Asks for approval",
+      "identity": "Service account of the flow",
+      "class": "confidential"
+    },
+    {
+      "id": "decide",
+      "from": "lead",
+      "to": "approvals",
+      "what": "Approves or rejects",
+      "identity": "Account of the team lead",
+      "class": "confidential"
+    },
+    {
+      "id": "orderapi",
+      "from": "orders",
+      "to": "apim",
+      "what": "Looks up order",
+      "identity": "App registration of the gateway",
+      "class": "confidential"
+    },
+    {
+      "id": "pay",
+      "from": "refund",
+      "to": "apim",
+      "what": "Sends refund",
+      "identity": "App registration of the gateway",
+      "class": "sensitive"
+    },
+    {
+      "id": "invoiceapi",
+      "from": "invoices",
+      "to": "apim",
+      "what": "Looks up invoice",
+      "identity": "App registration of the gateway",
+      "class": "confidential"
+    },
+    {
+      "id": "steps",
+      "from": "faults",
+      "to": "manual",
+      "what": "Asks for steps",
+      "identity": "Managed identity",
+      "class": "internal"
+    },
+    {
+      "id": "find",
+      "from": "manual",
+      "to": "search",
+      "what": "Finds pages",
+      "identity": "Managed identity",
+      "class": "internal"
+    },
+    {
+      "id": "visit",
+      "from": "faults",
+      "to": "book",
+      "what": "Requests visit",
+      "identity": "Account of the employee",
+      "class": "confidential"
+    },
+    {
+      "id": "workorder",
+      "from": "book",
+      "to": "crm",
+      "what": "Creates work order",
+      "identity": "Service account of the flow",
+      "class": "confidential"
+    },
+    {
+      "id": "ordersapi",
+      "from": "apim",
+      "to": "ordersys",
+      "what": "Reads order",
+      "identity": "App registration of the gateway",
+      "class": "confidential"
+    },
+    {
+      "id": "financeapi",
+      "from": "apim",
+      "to": "finance",
+      "what": "Reads and refunds",
+      "identity": "App registration of the gateway",
+      "class": "sensitive"
+    }
+  ],
+  "story": [
+    {
+      "title": "A customer calls",
+      "text": "The customer wants 380 euros back for a broken coffee machine. The employee asks the assistant in Teams.",
+      "connections": [
+        "ask",
+        "chat"
+      ],
+      "components": [
+        "employee",
+        "teams",
+        "main"
+      ]
+    },
+    {
+      "title": "The right specialist",
+      "text": "The main agent recognises a return and passes on only the order number and the reason.",
+      "connections": [
+        "toreturns"
+      ],
+      "components": [
+        "main",
+        "returns"
+      ]
+    },
+    {
+      "title": "Check the rules",
+      "text": "The returns agent reads the current rules and shows which one applies.",
+      "connections": [
+        "rules"
+      ],
+      "components": [
+        "returns",
+        "policies"
+      ]
+    },
+    {
+      "title": "Prepare the refund",
+      "text": "The agent cannot pay out. It starts a flow that checks the amount against a fixed limit.",
+      "connections": [
+        "startrefund"
+      ],
+      "components": [
+        "returns",
+        "refund"
+      ]
+    },
+    {
+      "title": "A person decides",
+      "text": "380 euros is above the limit, so the team lead approves or rejects.",
+      "connections": [
+        "askapproval",
+        "decide"
+      ],
+      "components": [
+        "refund",
+        "approvals",
+        "lead"
+      ]
+    },
+    {
+      "title": "Pay through one gateway",
+      "text": "After approval the refund goes through the gateway to the finance system.",
+      "connections": [
+        "pay",
+        "financeapi"
+      ],
+      "components": [
+        "refund",
+        "apim",
+        "finance"
+      ]
+    },
+    {
+      "title": "When something fails",
+      "text": "If a step fails, a colleague gets a case with the full conversation.",
+      "connections": [
+        "handover"
+      ],
+      "components": [
+        "main",
+        "crm"
+      ]
+    }
+  ],
+  "routes": {
+    "description": "Which question goes to which agent, who decides and what happens when it fails.",
+    "start": "type",
+    "steps": [
+      {
+        "id": "type",
+        "title": "What is the question about?",
+        "kind": "question",
+        "text": "The main agent chooses a specialist for every new question.",
+        "decides": "agent",
+        "basedOn": "Descriptions of the four specialists",
+        "component": "main",
+        "next": [
+          {
+            "step": "order",
+            "when": "Order or delivery"
+          },
+          {
+            "step": "policy",
+            "when": "Return or refund"
+          },
+          {
+            "step": "invoice",
+            "when": "Invoice or payment"
+          },
+          {
+            "step": "guide",
+            "when": "Product does not work"
+          },
+          {
+            "step": "case",
+            "when": "Anything else",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "order",
+        "title": "Look up the order",
+        "kind": "action",
+        "component": "orders",
+        "connections": [
+          "toorders",
+          "orderapi",
+          "ordersapi"
+        ],
+        "connector": "Order API",
+        "action": "Get order",
+        "next": [
+          {
+            "step": "answer",
+            "when": "Order found"
+          },
+          {
+            "step": "case",
+            "when": "Failed or no result",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "invoice",
+        "title": "Look up the invoice",
+        "kind": "action",
+        "component": "invoices",
+        "connections": [
+          "toinvoices",
+          "invoiceapi",
+          "financeapi"
+        ],
+        "connector": "Finance API",
+        "action": "Get invoice",
+        "next": [
+          {
+            "step": "answer",
+            "when": "Invoice found"
+          },
+          {
+            "step": "case",
+            "when": "Failed or no result",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "policy",
+        "title": "Check the return rules",
+        "kind": "action",
+        "component": "returns",
+        "connections": [
+          "toreturns",
+          "rules"
+        ],
+        "connector": "SharePoint",
+        "action": "Search policies",
+        "next": [
+          {
+            "step": "allowed",
+            "when": "Rule found"
+          },
+          {
+            "step": "case",
+            "when": "Failed or no result",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "allowed",
+        "title": "Do the rules allow it?",
+        "kind": "question",
+        "text": "The agent weighs the reason and the date. The employee sees the rule it used.",
+        "decides": "agent",
+        "basedOn": "Return rules and order date",
+        "component": "returns",
+        "next": [
+          {
+            "step": "amount",
+            "when": "Yes"
+          },
+          {
+            "step": "explain",
+            "when": "No"
+          },
+          {
+            "step": "case",
+            "when": "Not clear",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "explain",
+        "title": "Explain why not",
+        "kind": "end",
+        "text": "With the rule and a link to the document.",
+        "component": "returns"
+      },
+      {
+        "id": "amount",
+        "title": "More than 250 euros?",
+        "kind": "question",
+        "text": "A fixed condition in the flow. The model has no influence on it.",
+        "decides": "rule",
+        "basedOn": "Amount in the order system",
+        "component": "refund",
+        "connections": [
+          "startrefund"
+        ],
+        "next": [
+          {
+            "step": "approve",
+            "when": "Yes"
+          },
+          {
+            "step": "send",
+            "when": "No"
+          },
+          {
+            "step": "case",
+            "when": "Amount unknown",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "approve",
+        "title": "Does the team lead approve?",
+        "kind": "question",
+        "text": "The conversation does not wait. The employee gets a message after the decision.",
+        "decides": "human",
+        "basedOn": "Amount, reason and order",
+        "component": "approvals",
+        "connections": [
+          "askapproval",
+          "decide"
+        ],
+        "next": [
+          {
+            "step": "send",
+            "when": "Approved"
+          },
+          {
+            "step": "rejected",
+            "when": "Rejected"
+          },
+          {
+            "step": "case",
+            "when": "No answer in 2 days",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "rejected",
+        "title": "Report the rejection",
+        "kind": "end",
+        "text": "With the reason of the team lead.",
+        "component": "main"
+      },
+      {
+        "id": "send",
+        "title": "Send the refund",
+        "kind": "action",
+        "component": "refund",
+        "connections": [
+          "pay",
+          "financeapi"
+        ],
+        "connector": "Finance API",
+        "action": "Create refund",
+        "next": [
+          {
+            "step": "refunded",
+            "when": "Refund accepted"
+          },
+          {
+            "step": "case",
+            "when": "Failed or no result",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "refunded",
+        "title": "Confirm the refund",
+        "kind": "end",
+        "text": "With the amount and the reference number.",
+        "component": "main"
+      },
+      {
+        "id": "guide",
+        "title": "Find the steps in the manual",
+        "kind": "action",
+        "component": "manual",
+        "connections": [
+          "tofaults",
+          "steps",
+          "find"
+        ],
+        "connector": "Foundry agent",
+        "action": "Search manuals",
+        "next": [
+          {
+            "step": "solved",
+            "when": "Steps found"
+          },
+          {
+            "step": "visit",
+            "when": "Not in the manual",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "solved",
+        "title": "Is the problem solved?",
+        "kind": "question",
+        "text": "The employee goes through the steps with the customer.",
+        "decides": "user",
+        "basedOn": "Answer of the customer",
+        "component": "faults",
+        "next": [
+          {
+            "step": "answer",
+            "when": "Yes"
+          },
+          {
+            "step": "visit",
+            "when": "No",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "visit",
+        "title": "Book a technician",
+        "kind": "action",
+        "component": "book",
+        "connections": [
+          "visit",
+          "workorder"
+        ],
+        "connector": "Dynamics 365",
+        "action": "Create work order",
+        "next": [
+          {
+            "step": "booked",
+            "when": "Slot found"
+          },
+          {
+            "step": "case",
+            "when": "Failed or no result",
+            "fallback": true
+          }
+        ]
+      },
+      {
+        "id": "booked",
+        "title": "Confirm the visit",
+        "kind": "end",
+        "text": "With the date and the time slot.",
+        "component": "main"
+      },
+      {
+        "id": "answer",
+        "title": "Answer with the source",
+        "kind": "end",
+        "component": "main"
+      },
+      {
+        "id": "case",
+        "title": "Create a case for a colleague",
+        "kind": "end",
+        "text": "The case holds the full conversation, so the customer does not have to repeat anything.",
+        "component": "crm",
+        "connections": [
+          "handover"
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "question": "Where is order 48213?",
+        "route": [
+          "type",
+          "order",
+          "answer"
+        ]
+      },
+      {
+        "question": "The customer wants 380 euros back for a broken coffee machine",
+        "route": [
+          "type",
+          "policy",
+          "allowed",
+          "amount",
+          "approve",
+          "send",
+          "refunded"
+        ]
+      },
+      {
+        "question": "Has the March invoice been paid?",
+        "route": [
+          "type",
+          "invoice",
+          "answer"
+        ]
+      },
+      {
+        "question": "The dishwasher shows error E15",
+        "route": [
+          "type",
+          "guide",
+          "solved",
+          "visit",
+          "booked"
+        ]
+      },
+      {
+        "question": "The customer has a complaint about a colleague",
+        "route": [
+          "type",
+          "case"
+        ]
+      }
+    ]
+  },
+  "risks": [
+    {
+      "title": "The main agent chooses the wrong specialist",
+      "severity": "high",
+      "components": [
+        "main",
+        "orders",
+        "returns",
+        "invoices",
+        "faults"
+      ],
+      "mitigation": "Clear description per agent and a test set with 20 questions per specialist. Run it again after every change.",
+      "owner": "Service platform team",
+      "status": "partly"
+    },
+    {
+      "title": "Money is paid out by mistake",
+      "severity": "high",
+      "components": [
+        "returns",
+        "refund",
+        "finance"
+      ],
+      "mitigation": "The agent only requests. A fixed rule checks the amount and a person decides above the limit.",
+      "owner": "Finance",
+      "status": "covered"
+    },
+    {
+      "title": "The link to the Foundry agent may still be in preview",
+      "severity": "medium",
+      "components": [
+        "faults",
+        "manual"
+      ],
+      "mitigation": "Check the status on Microsoft Learn before go-live. Without this link the fault agent goes straight to a technician.",
+      "owner": "Service platform team",
+      "status": "open"
+    },
+    {
+      "title": "One gateway for two systems",
+      "severity": "medium",
+      "components": [
+        "apim",
+        "ordersys",
+        "finance"
+      ],
+      "mitigation": "Monitor it and test what staff see when it is down.",
+      "owner": "Cloud team",
+      "status": "open"
+    },
+    {
+      "title": "Several agents in one conversation cost more",
+      "severity": "medium",
+      "components": [
+        "main",
+        "budget"
+      ],
+      "mitigation": "Measure the cost per conversation in a pilot before the rollout.",
+      "owner": "Service platform team",
+      "status": "open"
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "One main agent with four specialists",
+      "why": "Each team maintains its own specialist, with its own sources and tests."
+    },
+    {
+      "decision": "The refund limit is in the flow, not in the instructions",
+      "why": "A model can ignore an instruction. A fixed condition cannot be talked around."
+    },
+    {
+      "decision": "Manuals are in Foundry",
+      "why": "Searching 4,000 pages needs its own index and settings. The other agents do not."
+    },
+    {
+      "decision": "The conversation does not wait for approval",
+      "why": "A person may take hours. The employee gets a message after the decision."
+    }
+  ]
+}

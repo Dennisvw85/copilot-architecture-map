@@ -25,6 +25,10 @@ The HTML has a tab for each question a customer asks:
 
 Download [`examples/hr-assistant.html`](skills/architecture-map/examples/hr-assistant.html) and open it in your browser to try it. All data in it is fictional.
 
+For something more complex, open [`examples/customer-service-multi-agent.html`](skills/architecture-map/examples/customer-service-multi-agent.html): one main agent, four specialists, a Foundry agent and a person who approves large refunds.
+
+![Architecture map of a fictional customer service solution with several agents](docs/multi-agent.png)
+
 ## Install
 
 In Claude Code:

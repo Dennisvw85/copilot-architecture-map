@@ -36,7 +36,7 @@ Required: `title`, `customer`, `date`, `zones`, `components`, `connections`. The
 | `owner`, `source` | Who maintains it, and where and when was it seen |
 
 ## connections
-`id`, `from`, `to`, `what` (the label, short), `identity` (under which account), `protocol`, `class`. Connections with a top or bottom zone only appear in the panel, without a line.
+`id`, `from`, `to`, `what` (the label, short), `identity` (under which account), `protocol`, `class` (same values as `data`). Leave `class` out if you do not know it: the map then says "Not filled in". `none` means you know that no data passes. Connections with a top or bottom zone only appear in the panel, without a line.
 
 ## story
 `title`, `text`, `connections` (ids), `components` (ids). The number on a line is the first step that uses it.

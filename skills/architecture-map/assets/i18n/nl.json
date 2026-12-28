@@ -3,7 +3,7 @@
  "architecture": "Architectuur", "exampleNote": "Voorbeeld met verzonnen gegevens",
  "search": "Zoek een onderdeel", "light": "Licht", "dark": "Donker", "print": "Afdrukken", "present": "Presenteren", "stop": "Stoppen", "zoomIn": "Inzoomen", "zoomOut": "Uitzoomen", "fit": "Alles in beeld", "previous": "Vorige", "next": "Volgende", "again": "Opnieuw",
  "use": "Gebruiken", "read": "Lezen", "edit": "Bewerken", "manage": "Beheren", "noAccess": "geen",
- "none": "Geen gegevens", "public": "Openbaar", "internal": "Intern", "confidential": "Vertrouwelijk", "sensitive": "Bijzonder of gevoelig",
+ "none": "Geen gegevens", "unknown": "Nog niet ingevuld", "public": "Openbaar", "internal": "Intern", "confidential": "Vertrouwelijk", "sensitive": "Bijzonder of gevoelig",
  "high": "Hoog", "medium": "Midden", "low": "Laag", "risk_high": "Risico hoog", "risk_medium": "Risico midden", "risk_low": "Risico laag",
  "open": "Open", "partly": "Deels afgedekt", "covered": "Afgedekt",
  "existing": "Bestaand", "new": "Nieuw", "changing": "Wijzigt", "unconfirmed": "Onbevestigd",

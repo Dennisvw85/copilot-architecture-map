@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer service assistant - Example Retail</title>
+<style>
+:root{--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--public:var(--read);--internal:var(--use);--confidential:var(--edit);--sensitive:var(--manage);
+--usage:var(--edit);--fixed:var(--use);--included:var(--read);--high:var(--manage);--medium:var(--edit);--low:var(--use)}
+[data-theme=light]{--ground:#fff;--surface:#fff;--card:#fff;--border:#d3d8df;--ink:#1c2127;--soft:#59626e;--wire:#7b8593;--accent:#1c2127;--tint:8%;--shadow:0 1px 5px #1c212714;
+--use:#1769b5;--read:#0c7a5e;--edit:#a65a00;--manage:#bb2a3a;--none:#66707c;color-scheme:light}
+[data-theme=dark]{--ground:#0f1216;--surface:#171b21;--card:#20262e;--border:#3a434f;--ink:#eef1f4;--soft:#a7b0bc;--wire:#74808f;--accent:#f2f4f7;--tint:13%;--shadow:0 4px 14px #0006;
+--use:#6cb8f5;--read:#5ccfae;--edit:#f5ad55;--manage:#fa858d;--none:#8a94a1;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 364px;background:var(--ground);color:var(--ink);font:15px/1.5 var(--font);overflow:hidden}
+h1,h2,h3{font-weight:700;line-height:1.2;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Header and tabs */
+header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:20px;padding:10px 22px;background:var(--surface)}
+header img{height:38px;max-width:200px;object-fit:contain}
+[data-theme=light] .on-dark,[data-theme=dark] .on-light{display:none}
+header h1{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header p{margin:1px 0 0;font-size:13px;color:var(--soft)}
+.tools{display:flex;gap:8px;margin-left:auto}
+.tools button,.tools input{height:38px;border:1px solid var(--border);background:var(--card);border-radius:8px;padding:0 13px;font-size:14px}
+.tools input{width:205px}
+.tools input::placeholder{color:var(--soft)}
+nav{grid-column:1/-1;grid-row:2;display:flex;gap:4px;padding:0 18px;border-bottom:1px solid var(--border);background:var(--surface);overflow-x:auto}
+nav button{flex:none;border:0;background:none;padding:9px 13px;border-bottom:3px solid transparent;color:var(--soft);white-space:nowrap;font-weight:500}
+nav button:focus-visible{outline-offset:-3px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--accent);font-weight:700}
+
+/* Map */
+#canvas{grid-row:3;position:relative;overflow:hidden;cursor:grab;touch-action:none;background:var(--ground)}
+#canvas.drag{cursor:grabbing}
+#stage,#tree{position:absolute;left:0;top:0;transform-origin:0 0}
+#stage.smooth,#tree.smooth{transition:transform .65s cubic-bezier(.3,.7,.2,1)}
+#tree{display:none}
+.routes #tree{display:block}
+.routes #stage{display:none}
+.zone{position:absolute;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--k) 55%,transparent);background:color-mix(in srgb,var(--k) var(--tint),var(--ground))}
+.zone div{padding:9px 16px}
+.zone b{display:block;font-size:20px;line-height:1.2;color:color-mix(in srgb,var(--k) 55%,var(--ink))}
+.zone span{font-size:14px;color:var(--soft);line-height:1.3;display:block;margin-top:2px}
+.zone.band div{width:176px;height:100%;display:flex;flex-direction:column;justify-content:center}
+.card{position:absolute;display:flex;align-items:center;gap:9px;text-align:left;padding:6px 7px 6px 9px;border:1.5px solid var(--border);border-radius:10px;background:var(--card);box-shadow:var(--shadow);transition:opacity .25s,border-color .25s}
+.card:hover{border-color:var(--accent)}
+.card i,.with-icon i{flex:none;width:46px;height:46px;border-radius:9px;background:#f3f5f7;display:grid;place-items:center}
+.card i img{width:34px;height:34px}
+.card b{display:block;font-size:16px;line-height:1.16;font-weight:650}
+.card span{overflow-wrap:break-word;hyphens:auto;hyphenate-limit-chars:12 4 4}
+.card small{display:block;font-size:13.5px;line-height:1.22;color:var(--soft);margin-top:2px}
+.card.dim{opacity:.2}
+.card.chosen{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent),var(--shadow)}
+.tag{position:absolute;right:9px;top:-15px;padding:1px 9px;border-radius:99px;font-size:13.5px;font-weight:700;font-style:normal;line-height:21px;background:var(--ground);border:1.5px solid var(--m);color:var(--m);white-space:nowrap}
+.tag.solid{background:var(--m);color:var(--ground)}
+#stage svg,#tree svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.line{fill:none;stroke:var(--wire);stroke-width:1.8;transition:opacity .25s}
+.line.dim,.nr-dot.dim{opacity:.13}
+.line.on{stroke:var(--s,var(--accent));stroke-width:3.2}
+.line.run{stroke-dasharray:9 8;animation:run .7s linear infinite}
+@keyframes run{to{stroke-dashoffset:-17}}
+#stage .hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+.nr-dot circle{fill:var(--accent)}
+.nr-dot text{fill:var(--ground);font:700 14px var(--font);text-anchor:middle}
+.label rect{fill:var(--ground);stroke:var(--s,var(--accent));stroke-width:1.2}
+.label text{fill:var(--ink);font:600 15px var(--font);text-anchor:middle}
+
+/* Routes */
+.is-question{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--card))}
+.is-end{border-radius:46px;padding-left:20px;border-color:color-mix(in srgb,var(--read) 65%,var(--card))}
+.is-reference{border-style:dashed;border-color:var(--wire);border-radius:23px;box-shadow:none;padding-left:16px}
+#tree .is-reference b{font-size:14px}
+#tree small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tree .card span{overflow:hidden}
+.when{position:absolute;translate:0 -50%;width:116px;text-align:center;font-size:14px;font-weight:600;line-height:1.18;background:var(--ground);padding:2px 3px;transition:opacity .25s}
+.when.dim{color:color-mix(in srgb,var(--ink) 28%,var(--ground))}
+.tree-print{position:relative;overflow:hidden;break-after:page}
+
+/* Controls on the map */
+#zoom{position:absolute;right:14px;bottom:14px;display:flex;gap:6px}
+#zoom button{width:40px;height:40px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:18px}
+#zoom .wide{width:auto;padding:0 12px;font-size:14px}
+#options{position:absolute;left:14px;top:12px;right:14px;display:flex;flex-wrap:wrap;gap:7px;pointer-events:none}
+#options>*{pointer-events:auto}
+#options button{border:1.5px solid var(--border);background:var(--surface);border-radius:99px;padding:6px 14px;font-weight:600;font-size:14px}
+#options button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--ground)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:6px 13px;font-size:13.5px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--m);margin-right:6px}
+
+/* Side panel */
+aside{grid-row:3;border-left:1px solid var(--border);background:var(--surface);overflow-y:auto;padding:20px 22px 40px}
+aside h2{font-size:21px;margin-bottom:4px}
+aside h3{font-size:14px;margin:22px 0 7px}
+aside p{margin:8px 0}
+aside ul{margin:0;padding-left:19px;font-size:14px}
+.sub{color:var(--soft);font-size:13.5px}
+.with-icon{display:flex;gap:13px;align-items:center}
+.with-icon i{width:54px;height:54px;border:1px solid var(--border)}
+.with-icon img{width:38px;height:38px}
+dl{display:grid;grid-template-columns:minmax(92px,auto) minmax(0,1fr);gap:4px 14px;margin:0;font-size:14px}
+dt{color:var(--soft)}
+dd{margin:0;overflow-wrap:anywhere}
+.row{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--border);background:none;padding:9px 0;font-size:14px}
+button.row:hover b{text-decoration:underline}
+.row b{font-weight:600}
+.row>span{color:var(--soft);display:block;font-size:13px}
+.row:has(.step-dot){padding-left:35px}
+.row>.step-dot{margin:1px 10px 12px -35px;width:25px;height:25px;border-radius:50%;background:var(--accent);color:var(--ground);font-weight:700;display:grid;place-items:center;float:left}
+.level{float:right;margin-left:10px;color:var(--m);font-weight:700;font-style:normal;font-size:13px}
+.big{width:100%;margin-top:18px;padding:11px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--ground);font-weight:700}
+.big.second{background:none;color:var(--ink);margin-top:8px}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+.counts div{font-size:13px;color:var(--soft);line-height:1.25}
+.counts b{display:block;font-size:29px;line-height:1.1;color:var(--ink)}
+
+/* Story player and presentation mode */
+#player{grid-column:1/-1;grid-row:4;display:none;align-items:center;gap:20px;padding:14px 22px;background:var(--surface);border-top:1px solid var(--border)}
+.story #player{display:flex}
+#player .nr{font-size:36px;font-weight:700;line-height:1;color:var(--accent);min-width:74px}
+#player .nr small{font-size:17px;color:var(--soft)}
+#player h2{font-size:20px}
+#player p{margin:3px 0 0;font-size:16px;color:var(--soft);max-width:90ch}
+#player .buttons{margin-left:auto;display:flex;gap:8px;flex:none}
+#player button{height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--border);background:var(--card);font-weight:600}
+#player button:disabled{opacity:.45;cursor:default}
+#player .main{background:var(--accent);color:var(--ground);border-color:var(--accent)}
+.presenting .tools input,.presenting aside,.story aside{display:none}
+.story #canvas{grid-column:1/-1}
+.presenting{grid-template-columns:minmax(0,1fr) 0}
+
+/* Environments and documentation */
+#sheet{grid-column:1/-1;grid-row:3;overflow:auto;display:none;padding:34px max(4vw,22px) 60px;background:var(--ground)}
+.paper #sheet{display:block}
+.paper #canvas,.paper aside{display:none}
+#sheet>h2{font-size:30px;margin-bottom:6px}
+#sheet>p{max-width:75ch;font-size:16.5px;margin:0 0 24px;color:var(--soft)}
+.environments{display:grid;grid-template-columns:repeat(var(--n),minmax(250px,1fr));gap:62px;margin-bottom:38px}
+.environments section{position:relative;border:1.5px solid var(--border);background:color-mix(in srgb,var(--wire) var(--tint),var(--ground));border-radius:14px;padding:20px 22px}
+.environments h3{font-size:20px}
+.environments section+section::before{content:"→";position:absolute;left:-49px;top:50%;translate:0 -50%;font-size:34px;color:var(--accent)}
+.gate{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;font-size:14px}
+.doc{overflow-x:auto;margin-bottom:34px}
+.doc>h3{font-size:21px;margin:22px 0 7px}
+.doc td .sub{font-size:.92em}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:700;color:var(--soft);border-bottom:2px solid var(--border)}
+th,td{padding:8px 14px 8px 0;vertical-align:top}
+td{border-bottom:1px solid var(--border)}
+td b{font-weight:600}
+.matrix th:not(:first-child),.matrix td:not(:first-child){text-align:center;padding-inline:6px}
+.pill{display:inline-block;border:1.5px solid var(--m);color:var(--m);font-weight:700;font-size:12.5px;border-radius:99px;padding:0 9px;white-space:nowrap}
+
+/* Plate: only the drawing, used for PNG */
+#footer{display:none}
+.plate{grid-template-columns:minmax(0,1fr) 0}
+.plate nav,.plate aside,.plate .tools,.plate #zoom,.plate #player{display:none!important}
+.plate header{border-bottom:1px solid var(--border)}
+.plate #footer{display:flex;gap:26px;justify-content:space-between;grid-column:1/-1;grid-row:4;padding:9px 24px;font-size:13px;color:var(--soft);border-top:1px solid var(--border)}
+
+@media screen and (max-width:900px){
+body{grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr)}
+header{flex-wrap:wrap;gap:8px 14px;padding:9px 14px}
+header img{height:28px}
+header h1{font-size:18px}
+.tools{margin:0;width:100%}
+.tools input{flex:1}
+#present,#print{display:none}
+aside{border:0;border-top:1px solid var(--border);max-height:42vh;grid-row:4}
+#player{grid-row:5;flex-wrap:wrap;gap:8px 14px;padding:12px 14px}
+#player>div:nth-child(2){flex:1}
+#player .buttons{width:100%;margin:0}
+#player .buttons button{flex:1}
+#sheet{grid-column:1}
+.environments{grid-template-columns:1fr}
+.environments section+section::before{content:"↓";left:50%;top:-34px;translate:-50% -50%}
+.routes #options{flex-wrap:nowrap;overflow-x:auto;left:0;right:0;padding:0 14px 6px}
+.routes #options button{flex:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+@page{size:A4 landscape;margin:11mm}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{height:auto}
+body{display:block;overflow:visible}
+nav,aside,.tools,#player,#zoom,#options{display:none!important}
+header{padding:0 0 8px}
+#canvas{display:block!important;height:158mm;background:none;break-after:page;contain:strict}
+#sheet{display:block!important;padding:0;overflow:visible}
+.doc{overflow:visible}
+tr,.environments section{break-inside:avoid}
+.doc h3{break-after:avoid}
+table{font-size:11px}
+.environments{gap:44px;grid-template-columns:repeat(var(--n),1fr)}
+.environments section+section::before{left:-39px}
+}
+
+
+</style>
+</head>
+<body>
+<header><div class="heading"><h1 id="title"></h1><p id="subtitle"></p></div>
+<div class="tools"><input id="search" type="search" list="names"><datalist id="names"></datalist><button id="theme"></button><button id="print"></button><button id="present"></button></div></header>
+<nav role="tablist" id="tabs"></nav>
+<main id="canvas"><div id="stage"></div><div id="tree"></div><div id="options"></div><div id="zoom"><button id="out">−</button><button id="in">+</button><button id="fit" class="wide"></button></div></main>
+<aside id="panel" aria-live="polite"></aside>
+<div id="sheet"></div>
+<div id="player"><div class="nr" id="step-nr"></div><div><h2 id="step-title"></h2><p id="step-text"></p></div><div class="buttons"><button id="back"></button><button id="next" class="main"></button></div></div>
+<div id="footer"></div>
+<script>
+{
+const D={"title": "Customer service assistant", "customer": "Example Retail", "version": "Design 1.0", "date": "28 December 2026", "author": "Your company", "language": "en", "example": true, "summary": "Service staff ask one assistant in Teams. It divides the work between specialist agents for orders, returns, invoices and faults. Refunds above 250 euros always go to a person.", "zones": [{"id": "identity", "name": "Microsoft Entra ID", "subtitle": "Who you are and what you can reach", "position": "top", "color": "#0f8f8c", "y": 0, "h": 128, "x": 0, "w": 2334, "band": true}, {"id": "people", "name": "People", "subtitle": "Example Retail", "column": 1, "color": "#64748b", "x": 0, "y": 154, "w": 246, "h": 760.0}, {"id": "m365", "name": "Microsoft 365", "subtitle": "Tenant Example Retail", "column": 2, "color": "#2f7fd1", "x": 318, "y": 154, "w": 246, "h": 760.0}, {"id": "powerplatform", "name": "Power Platform", "subtitle": "Environment Service - Prod", "column": 3, "color": "#7a4fc0", "x": 636, "y": 154, "w": 790, "h": 760.0}, {"id": "foundry", "name": "Microsoft Foundry", "subtitle": "Project service-manuals", "column": 4, "color": "#5046d6", "x": 1498, "y": 154, "w": 518, "h": 292.0}, {"id": "azure", "name": "Azure", "subtitle": "Resource group rg-service-prod", "column": 4, "color": "#0b87c9", "x": 1498, "y": 476.0, "w": 518, "h": 438.0}, {"id": "external", "name": "Outside Microsoft", "subtitle": "Existing systems", "column": 5, "color": "#64748b", "x": 2088, "y": 154, "w": 246, "h": 760.0}, {"id": "operations", "name": "Operations and security", "subtitle": "For the whole solution", "position": "bottom", "color": "#d9622b", "y": 940, "h": 128, "x": 0, "w": 2334, "band": true}], "roles": [{"id": "employee", "name": "Service employee", "group": "sg-service-staff", "description": "Asks questions and requests refunds."}, {"id": "lead", "name": "Team lead", "group": "sg-service-leads", "description": "Approves refunds above 250 euros and maintains the rules."}, {"id": "maker", "name": "Maker", "group": "sg-pp-makers-service", "description": "Builds in Dev. Cannot write in production."}, {"id": "admin", "name": "Platform admin", "group": "sg-platform-admins", "description": "Manages environments, releases and Azure. Rights are activated temporarily."}], "environments": [{"id": "dev", "name": "Service - Dev", "type": "Sandbox", "purpose": "Building with test data", "access": "sg-pp-makers-service"}, {"id": "test", "name": "Service - Test", "type": "Sandbox", "purpose": "Acceptance test with a fixed set of questions per agent", "access": "sg-service-testers", "gate": "Maker requests, team lead approves"}, {"id": "prod", "name": "Service - Prod", "type": "Production", "purpose": "Daily use by customer service", "access": "sg-service-staff", "gate": "Team lead requests, platform admin approves"}], "components": [{"id": "groups", "name": "Access groups", "short": "Permissions through groups", "icon": "users", "zone": "identity", "what": "Who may use an agent or approve a refund depends on group membership.", "status": "existing", "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "cost": {"type": "included", "model": "Existing license"}, "owner": "Identity team", "source": "Design", "x": 426.0, "y": 16}, {"id": "ca", "name": "Conditional Access", "short": "Sign-in with MFA", "icon": "conditional-access", "zone": "identity", "what": "Staff sign in with multifactor authentication on a managed device.", "status": "existing", "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "cost": {"type": "included", "model": "Existing license"}, "owner": "Identity team", "source": "Design", "x": 1140.0, "y": 16}, {"id": "mi", "name": "Managed identity", "short": "Azure without passwords", "icon": "managed-identity", "zone": "identity", "what": "The gateway and the Foundry agent reach Azure services without a stored password.", "status": "new", "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "cost": {"type": "included", "model": "Existing license"}, "owner": "Cloud team", "source": "Design", "x": 1854.0, "y": 16}, {"id": "employee", "name": "Service employee", "short": "Helps the customer", "icon": "user", "zone": "people", "row": 3, "what": "Has the customer on the phone and asks the assistant for help.", "status": "existing", "permissions": [{"role": "employee", "level": "use", "via": "sg-service-staff"}], "cost": {"type": "included", "model": "Existing license"}, "owner": "Customer service", "source": "Design", "x": 16, "y": 656.0}, {"id": "lead", "name": "Team lead", "short": "Approves large refunds", "icon": "users", "zone": "people", "row": 1, "what": "Decides on every refund above 250 euros.", "status": "existing", "permissions": [{"role": "lead", "level": "use", "via": "sg-service-leads"}], "cost": {"type": "included", "model": "Existing license"}, "owner": "Customer service", "source": "Design", "x": 16, "y": 364.0}, {"id": "teams", "name": "Microsoft Teams", "short": "Channel for the assistant", "icon": "teams", "zone": "m365", "row": 3, "what": "The place where staff talk to the assistant.", "status": "existing", "permissions": [{"role": "employee", "level": "use", "via": "Microsoft 365 license"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Questions and answers", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "included", "model": "Existing license"}, "owner": "Workplace team", "source": "Design", "x": 334, "y": 510.0}, {"id": "policies", "name": "SharePoint policies", "short": "Return and warranty rules", "icon": "sharepoint", "zone": "m365", "row": 5, "what": "The current rules for returns and warranty, one document per product group.", "status": "existing", "permissions": [{"role": "employee", "level": "read", "via": "sg-service-staff"}, {"role": "lead", "level": "edit", "via": "sg-service-leads"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "internal", "kind": "Policy documents", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "included", "model": "Existing license"}, "owner": "Customer service", "source": "Design", "x": 334, "y": 802.0}, {"id": "approvals", "name": "Approvals in Teams", "short": "Approve or reject", "icon": "teams", "zone": "m365", "row": 1, "what": "The team lead sees amount, reason and order, and approves or rejects.", "status": "existing", "permissions": [{"role": "lead", "level": "use", "via": "sg-service-leads"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Refund requests", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "included", "model": "Existing license"}, "owner": "Workplace team", "source": "Design", "x": 334, "y": 218.0}, {"id": "main", "name": "Service assistant", "short": "Main agent, divides the work", "icon": "copilot-studio", "zone": "powerplatform", "col": 1, "row": 4, "what": "Works out what the question is about and hands it to the right specialist. Answers in one voice.", "status": "new", "where": {"Environment": "Service - Prod"}, "permissions": [{"role": "employee", "level": "use", "via": "sg-service-staff"}, {"role": "maker", "level": "read", "via": "sg-pp-makers-service, edits only in Dev"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Conversation", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "usage", "model": "Copilot Credits", "note": "Measure usage in a pilot before setting a budget"}, "security": ["Only answers from connected sources", "No web search", "Passes on only what the specialist needs"], "perEnvironment": {"dev": "Test data only", "test": "Copy of 200 anonymised orders"}, "owner": "Service platform team", "source": "Design", "x": 652, "y": 656.0}, {"id": "orders", "name": "Order agent", "short": "Status and delivery", "icon": "copilot-studio", "zone": "powerplatform", "col": 2, "row": 3, "what": "Looks up orders and delivery status. Can only read.", "status": "new", "where": {"Environment": "Service - Prod"}, "permissions": [{"role": "employee", "level": "use", "via": "Through the service assistant"}, {"role": "maker", "level": "read", "via": "sg-pp-makers-service, edits only in Dev"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Order details", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "usage", "model": "Copilot Credits", "note": "Measure usage in a pilot before setting a budget"}, "security": ["Read-only actions"], "owner": "Service platform team", "source": "Design", "x": 924, "y": 510.0}, {"id": "returns", "name": "Returns agent", "short": "Rules, returns and refunds", "icon": "copilot-studio", "zone": "powerplatform", "col": 2, "row": 5, "what": "Checks the return rules and prepares a refund. Never pays out by itself.", "status": "new", "where": {"Environment": "Service - Prod"}, "permissions": [{"role": "employee", "level": "use", "via": "Through the service assistant"}, {"role": "maker", "level": "read", "via": "sg-pp-makers-service, edits only in Dev"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Order, reason and amount", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "usage", "model": "Copilot Credits", "note": "Measure usage in a pilot before setting a budget"}, "security": ["Cannot reach the payment system directly"], "owner": "Service platform team", "source": "Design", "x": 924, "y": 802.0}, {"id": "invoices", "name": "Invoice agent", "short": "Invoices and payments", "icon": "copilot-studio", "zone": "powerplatform", "col": 2, "row": 4, "what": "Explains invoices and shows whether they are paid. Can only read.", "status": "new", "where": {"Environment": "Service - Prod"}, "permissions": [{"role": "employee", "level": "use", "via": "Through the service assistant"}, {"role": "maker", "level": "read", "via": "sg-pp-makers-service, edits only in Dev"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Invoice details", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "usage", "model": "Copilot Credits", "note": "Measure usage in a pilot before setting a budget"}, "security": ["Bank account numbers are hidden by the gateway"], "owner": "Service platform team", "source": "Design", "x": 924, "y": 656.0}, {"id": "faults", "name": "Fault agent", "short": "Solves product problems", "icon": "copilot-studio", "zone": "powerplatform", "col": 2, "row": 1, "what": "Goes through the solution step by step and books a technician when that does not help.", "status": "new", "where": {"Environment": "Service - Prod"}, "permissions": [{"role": "employee", "level": "use", "via": "Through the service assistant"}, {"role": "maker", "level": "read", "via": "sg-pp-makers-service, edits only in Dev"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "internal", "kind": "Product and symptoms", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "usage", "model": "Copilot Credits", "note": "Measure usage in a pilot before setting a budget"}, "owner": "Service platform team", "source": "Design", "x": 924, "y": 218.0}, {"id": "refund", "name": "Process refund", "short": "Flow in Power Automate", "icon": "power-automate", "zone": "powerplatform", "col": 3, "row": 4.5, "what": "Checks the amount, asks for approval above 250 euros and sends the refund.", "status": "new", "where": {"Environment": "Service - Prod"}, "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Order, amount and approval", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "included", "model": "Part of the agent", "note": "Check the license for premium connectors"}, "security": ["The limit is a fixed rule in the flow", "A refund can be sent only once per order line"], "owner": "Service platform team", "source": "Design", "x": 1196, "y": 729.0}, {"id": "book", "name": "Book technician", "short": "Flow in Power Automate", "icon": "power-automate", "zone": "powerplatform", "col": 3, "row": 1.5, "what": "Finds the first free slot and creates the work order.", "status": "new", "where": {"Environment": "Service - Prod"}, "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Address and time slot", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "included", "model": "Part of the agent", "note": "Check the license for premium connectors"}, "owner": "Service platform team", "source": "Design", "x": 1196, "y": 291.0}, {"id": "crm", "name": "Dynamics 365", "short": "Customer cases and visits", "icon": "dataverse", "zone": "powerplatform", "col": 2, "row": 2, "what": "Holds customer cases and work orders. Everything the agents cannot solve ends up here with a person.", "status": "existing", "permissions": [{"role": "employee", "level": "edit", "via": "Security role Customer Service"}, {"role": "lead", "level": "edit", "via": "Security role Service Manager"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Customers, cases and visits", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "fixed", "model": "License per user"}, "owner": "CRM team", "source": "Design", "x": 924, "y": 364.0}, {"id": "manual", "name": "Manual agent", "short": "Agent in Foundry", "icon": "foundry-agent", "zone": "foundry", "col": 1, "row": 1, "what": "Searches 4,000 pages of product manuals and gives the page number with every step. Uses a language model with a fixed version.", "status": "new", "permissions": [{"role": "maker", "level": "read", "via": "sg-pp-makers-service"}, {"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "internal", "kind": "Product manuals", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "usage", "model": "Azure usage"}, "security": ["Says so when the manual has no answer"], "owner": "Cloud team", "source": "Design", "x": 1514, "y": 276.0}, {"id": "search", "name": "Azure AI Search", "short": "Index of the manuals", "icon": "ai-search", "zone": "azure", "col": 2, "row": 1, "what": "Finds the right pages by product and symptom.", "status": "new", "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "internal", "kind": "Text from manuals", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "fixed", "model": "Fixed per month"}, "owner": "Cloud team", "source": "Design", "x": 1786, "y": 598.0}, {"id": "apim", "name": "API Management", "short": "Gateway to other systems", "icon": "api-management", "zone": "azure", "col": 1, "row": 2, "what": "The only way to the order and finance systems. Allows five actions and records every call.", "status": "new", "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "data": {"class": "confidential", "kind": "Calls and results", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "fixed", "model": "Fixed per month"}, "security": ["Only five permitted actions", "Limit on calls per minute"], "owner": "Cloud team", "source": "Design", "x": 1514, "y": 744.0}, {"id": "ordersys", "name": "Order system", "short": "Orders and deliveries", "icon": "external-system", "zone": "external", "row": 4, "what": "The source for orders and delivery status.", "status": "existing", "permissions": [{"role": "admin", "level": "manage", "via": "Through the supplier"}], "data": {"class": "confidential", "kind": "Orders and addresses", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "included", "model": "Existing license"}, "owner": "Logistics", "source": "Design", "x": 2104, "y": 656.0}, {"id": "finance", "name": "Finance system", "short": "Invoices and refunds", "icon": "external-system", "zone": "external", "row": 5, "what": "The source for invoices. Carries out approved refunds.", "status": "existing", "permissions": [{"role": "admin", "level": "read", "via": "Read-only role for support"}], "data": {"class": "sensitive", "kind": "Invoices and payments", "region": "EU", "retention": "Follows the retention policy"}, "cost": {"type": "included", "model": "Existing license"}, "owner": "Finance", "source": "Design", "x": 2104, "y": 802.0}, {"id": "dlp", "name": "Data policies", "short": "Which connectors are allowed", "icon": "power-platform", "zone": "operations", "what": "Blocks connectors that are not needed in this environment.", "status": "new", "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "cost": {"type": "included", "model": "Existing license"}, "owner": "Service platform team", "source": "Design", "x": 336.75, "y": 956}, {"id": "purview", "name": "Microsoft Purview", "short": "Labels and audit log", "icon": "purview", "zone": "operations", "what": "Labels documents and keeps the audit log.", "status": "existing", "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "cost": {"type": "included", "model": "Existing license"}, "owner": "Security team", "source": "Design", "x": 872.25, "y": 956}, {"id": "insights", "name": "Application Insights", "short": "Failures and usage", "icon": "application-insights", "zone": "operations", "what": "Shows which specialist was chosen, how long it took and what failed.", "status": "new", "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "cost": {"type": "usage", "model": "Azure usage"}, "owner": "Cloud team", "source": "Design", "x": 1407.75, "y": 956}, {"id": "budget", "name": "Budget and alert", "short": "Azure Cost Management", "icon": "cost", "zone": "operations", "what": "Warns at 50, 80 and 100 percent of the monthly budget.", "status": "new", "permissions": [{"role": "admin", "level": "manage", "via": "Role activated temporarily through PIM"}], "cost": {"type": "included", "model": "Existing license"}, "owner": "Service platform team", "source": "Design", "x": 1943.25, "y": 956}], "connections": [{"id": "ask", "from": "employee", "to": "teams", "what": "Asks for help", "identity": "Account of the employee", "class": "confidential", "points": [[230, 704.0], [288.5, 704.0], [288.5, 558.0], [334, 558.0]]}, {"id": "chat", "from": "teams", "to": "main", "what": "Passes on", "identity": "Account of the employee", "class": "confidential", "points": [[548, 558.0], [613.0, 558.0], [613.0, 704.0], [652, 704.0]]}, {"id": "toorders", "from": "main", "to": "orders", "what": "Order question", "identity": "Account of the employee", "class": "confidential", "points": [[866, 704.0], [901.5, 704.0], [901.5, 558.0], [924, 558.0]]}, {"id": "toreturns", "from": "main", "to": "returns", "what": "Return", "identity": "Account of the employee", "class": "confidential", "points": [[866, 730.4], [882.0, 730.4], [882.0, 841.0], [924, 841.0]]}, {"id": "toinvoices", "from": "main", "to": "invoices", "what": "Invoice question", "identity": "Account of the employee", "class": "confidential", "points": [[866, 717.2], [924, 717.2]]}, {"id": "tofaults", "from": "main", "to": "faults", "what": "Product problem", "identity": "Account of the employee", "class": "internal", "points": [[866, 677.6], [888.5, 677.6], [888.5, 266.0], [924, 266.0]]}, {"id": "handover", "from": "main", "to": "crm", "what": "Creates a case", "identity": "Account of the employee", "class": "confidential", "points": [[866, 690.8], [895.0, 690.8], [895.0, 412.0], [924, 412.0]]}, {"id": "rules", "from": "returns", "to": "policies", "what": "Reads the rules", "identity": "Account of the employee", "class": "internal", "points": [[924, 859.0], [587.0, 859.0], [587.0, 850.0], [548, 850.0]]}, {"id": "startrefund", "from": "returns", "to": "refund", "what": "Requests refund", "identity": "Account of the employee", "class": "confidential", "points": [[1138, 850.0], [1176.3, 850.0], [1176.3, 786.0], [1196, 786.0]]}, {"id": "askapproval", "from": "refund", "to": "approvals", "what": "Asks for approval", "identity": "Service account of the flow", "class": "confidential", "points": [[1196, 768.0], [600.0, 768.0], [600.0, 266.0], [548, 266.0]]}, {"id": "decide", "from": "lead", "to": "approvals", "what": "Approves or rejects", "identity": "Account of the team lead", "class": "confidential", "points": [[230, 412.0], [275.5, 412.0], [275.5, 266.0], [334, 266.0]]}, {"id": "orderapi", "from": "orders", "to": "apim", "what": "Looks up order", "identity": "App registration of the gateway", "class": "confidential", "points": [[1138, 558.0], [1468.5, 558.0], [1468.5, 774.0], [1514, 774.0]]}, {"id": "pay", "from": "refund", "to": "apim", "what": "Sends refund", "identity": "App registration of the gateway", "class": "sensitive", "points": [[1410, 777.0], [1442.5, 777.0], [1442.5, 810.0], [1514, 810.0]]}, {"id": "invoiceapi", "from": "invoices", "to": "apim", "what": "Looks up invoice", "identity": "App registration of the gateway", "class": "confidential", "points": [[1138, 704.0], [1455.5, 704.0], [1455.5, 792.0], [1514, 792.0]]}, {"id": "steps", "from": "faults", "to": "manual", "what": "Asks for steps", "identity": "Managed identity", "class": "internal", "points": [[1138, 257.0], [1481.5, 257.0], [1481.5, 324.0], [1514, 324.0]]}, {"id": "find", "from": "manual", "to": "search", "what": "Finds pages", "identity": "Managed identity", "class": "internal", "points": [[1728, 324.0], [1757.0, 324.0], [1757.0, 646.0], [1786, 646.0]]}, {"id": "visit", "from": "faults", "to": "book", "what": "Requests visit", "identity": "Account of the employee", "class": "confidential", "points": [[1138, 275.0], [1157.7, 275.0], [1157.7, 330.0], [1196, 330.0]]}, {"id": "workorder", "from": "book", "to": "crm", "what": "Creates work order", "identity": "Service account of the flow", "class": "confidential", "points": [[1196, 348.0], [1167.0, 348.0], [1167.0, 412.0], [1138, 412.0]]}, {"id": "ordersapi", "from": "apim", "to": "ordersys", "what": "Reads order", "identity": "App registration of the gateway", "class": "confidential", "points": [[1728, 783.0], [2058.5, 783.0], [2058.5, 704.0], [2104, 704.0]]}, {"id": "financeapi", "from": "apim", "to": "finance", "what": "Reads and refunds", "identity": "App registration of the gateway", "class": "sensitive", "points": [[1728, 801.0], [2045.5, 801.0], [2045.5, 850.0], [2104, 850.0]]}], "story": [{"title": "A customer calls", "text": "The customer wants 380 euros back for a broken coffee machine. The employee asks the assistant in Teams.", "connections": ["ask", "chat"], "components": ["employee", "teams", "main"]}, {"title": "The right specialist", "text": "The main agent recognises a return and passes on only the order number and the reason.", "connections": ["toreturns"], "components": ["main", "returns"]}, {"title": "Check the rules", "text": "The returns agent reads the current rules and shows which one applies.", "connections": ["rules"], "components": ["returns", "policies"]}, {"title": "Prepare the refund", "text": "The agent cannot pay out. It starts a flow that checks the amount against a fixed limit.", "connections": ["startrefund"], "components": ["returns", "refund"]}, {"title": "A person decides", "text": "380 euros is above the limit, so the team lead approves or rejects.", "connections": ["askapproval", "decide"], "components": ["refund", "approvals", "lead"]}, {"title": "Pay through one gateway", "text": "After approval the refund goes through the gateway to the finance system.", "connections": ["pay", "financeapi"], "components": ["refund", "apim", "finance"]}, {"title": "When something fails", "text": "If a step fails, a colleague gets a case with the full conversation.", "connections": ["handover"], "components": ["main", "crm"]}], "routes": {"description": "Which question goes to which agent, who decides and what happens when it fails.", "start": "type", "steps": [{"id": "type", "title": "What is the question about?", "kind": "question", "text": "The main agent chooses a specialist for every new question.", "decides": "agent", "basedOn": "Descriptions of the four specialists", "component": "main", "next": [{"step": "order", "when": "Order or delivery"}, {"step": "policy", "when": "Return or refund"}, {"step": "invoice", "when": "Invoice or payment"}, {"step": "guide", "when": "Product does not work"}, {"step": "case", "when": "Anything else", "fallback": true}]}, {"id": "order", "title": "Look up the order", "kind": "action", "component": "orders", "connections": ["toorders", "orderapi", "ordersapi"], "connector": "Order API", "action": "Get order", "next": [{"step": "answer", "when": "Order found"}, {"step": "case", "when": "Failed or no result", "fallback": true}]}, {"id": "invoice", "title": "Look up the invoice", "kind": "action", "component": "invoices", "connections": ["toinvoices", "invoiceapi", "financeapi"], "connector": "Finance API", "action": "Get invoice", "next": [{"step": "answer", "when": "Invoice found"}, {"step": "case", "when": "Failed or no result", "fallback": true}]}, {"id": "policy", "title": "Check the return rules", "kind": "action", "component": "returns", "connections": ["toreturns", "rules"], "connector": "SharePoint", "action": "Search policies", "next": [{"step": "allowed", "when": "Rule found"}, {"step": "case", "when": "Failed or no result", "fallback": true}]}, {"id": "allowed", "title": "Do the rules allow it?", "kind": "question", "text": "The agent weighs the reason and the date. The employee sees the rule it used.", "decides": "agent", "basedOn": "Return rules and order date", "component": "returns", "next": [{"step": "amount", "when": "Yes"}, {"step": "explain", "when": "No"}, {"step": "case", "when": "Not clear", "fallback": true}]}, {"id": "explain", "title": "Explain why not", "kind": "end", "text": "With the rule and a link to the document.", "component": "returns"}, {"id": "amount", "title": "More than 250 euros?", "kind": "question", "text": "A fixed condition in the flow. The model has no influence on it.", "decides": "rule", "basedOn": "Amount in the order system", "component": "refund", "connections": ["startrefund"], "next": [{"step": "approve", "when": "Yes"}, {"step": "send", "when": "No"}, {"step": "case", "when": "Amount unknown", "fallback": true}]}, {"id": "approve", "title": "Does the team lead approve?", "kind": "question", "text": "The conversation does not wait. The employee gets a message after the decision.", "decides": "human", "basedOn": "Amount, reason and order", "component": "approvals", "connections": ["askapproval", "decide"], "next": [{"step": "send", "when": "Approved"}, {"step": "rejected", "when": "Rejected"}, {"step": "case", "when": "No answer in 2 days", "fallback": true}]}, {"id": "rejected", "title": "Report the rejection", "kind": "end", "text": "With the reason of the team lead.", "component": "main"}, {"id": "send", "title": "Send the refund", "kind": "action", "component": "refund", "connections": ["pay", "financeapi"], "connector": "Finance API", "action": "Create refund", "next": [{"step": "refunded", "when": "Refund accepted"}, {"step": "case", "when": "Failed or no result", "fallback": true}]}, {"id": "refunded", "title": "Confirm the refund", "kind": "end", "text": "With the amount and the reference number.", "component": "main"}, {"id": "guide", "title": "Find the steps in the manual", "kind": "action", "component": "manual", "connections": ["tofaults", "steps", "find"], "connector": "Foundry agent", "action": "Search manuals", "next": [{"step": "solved", "when": "Steps found"}, {"step": "visit", "when": "Not in the manual", "fallback": true}]}, {"id": "solved", "title": "Is the problem solved?", "kind": "question", "text": "The employee goes through the steps with the customer.", "decides": "user", "basedOn": "Answer of the customer", "component": "faults", "next": [{"step": "answer", "when": "Yes"}, {"step": "visit", "when": "No", "fallback": true}]}, {"id": "visit", "title": "Book a technician", "kind": "action", "component": "book", "connections": ["visit", "workorder"], "connector": "Dynamics 365", "action": "Create work order", "next": [{"step": "booked", "when": "Slot found"}, {"step": "case", "when": "Failed or no result", "fallback": true}]}, {"id": "booked", "title": "Confirm the visit", "kind": "end", "text": "With the date and the time slot.", "component": "main"}, {"id": "answer", "title": "Answer with the source", "kind": "end", "component": "main"}, {"id": "case", "title": "Create a case for a colleague", "kind": "end", "text": "The case holds the full conversation, so the customer does not have to repeat anything.", "component": "crm", "connections": ["handover"]}], "examples": [{"question": "Where is order 48213?", "route": ["type", "order", "answer"]}, {"question": "The customer wants 380 euros back for a broken coffee machine", "route": ["type", "policy", "allowed", "amount", "approve", "send", "refunded"]}, {"question": "Has the March invoice been paid?", "route": ["type", "invoice", "answer"]}, {"question": "The dishwasher shows error E15", "route": ["type", "guide", "solved", "visit", "booked"]}, {"question": "The customer has a complaint about a colleague", "route": ["type", "case"]}], "nodes": [{"id": "type", "step": "type", "h": 72, "x": 0, "y": 475.0}, {"id": "order", "step": "order", "h": 72, "x": 420, "y": 164.0}, {"id": "answer", "step": "answer", "h": 72, "x": 840, "y": 119.0}, {"id": "case", "step": "case", "h": 72, "x": 840, "y": 209.0}, {"id": "policy", "step": "policy", "h": 72, "x": 420, "y": 344.0}, {"id": "allowed", "step": "allowed", "h": 72, "x": 840, "y": 299.0}, {"id": "amount", "step": "amount", "h": 72, "x": 1260, "y": 209.0}, {"id": "approve", "step": "approve", "h": 72, "x": 1680, "y": 135.0}, {"id": "send", "step": "send", "h": 72, "x": 2100, "y": 45.0}, {"id": "refunded", "step": "refunded", "h": 72, "x": 2520, "y": 0.0}, {"id": "send>1", "step": "case", "h": 72, "x": 2520, "y": 90.0}, {"id": "rejected", "step": "rejected", "h": 72, "x": 2100, "y": 135.0}, {"id": "approve>2", "step": "case", "h": 72, "x": 2100, "y": 225.0}, {"id": "amount>1", "step": "send", "h": 40, "reference": true, "x": 1680, "y": 225.0}, {"id": "amount>2", "step": "case", "h": 72, "x": 1680, "y": 283.0}, {"id": "explain", "step": "explain", "h": 72, "x": 1260, "y": 299.0}, {"id": "allowed>2", "step": "case", "h": 72, "x": 1260, "y": 389.0}, {"id": "policy>1", "step": "case", "h": 72, "x": 840, "y": 389.0}, {"id": "invoice", "step": "invoice", "h": 72, "x": 420, "y": 524.0}, {"id": "invoice>0", "step": "answer", "h": 72, "x": 840, "y": 479.0}, {"id": "invoice>1", "step": "case", "h": 72, "x": 840, "y": 569.0}, {"id": "guide", "step": "guide", "h": 72, "x": 420, "y": 696.0}, {"id": "solved", "step": "solved", "h": 72, "x": 840, "y": 659.0}, {"id": "solved>0", "step": "answer", "h": 72, "x": 1260, "y": 614.0}, {"id": "visit", "step": "visit", "h": 72, "x": 1260, "y": 704.0}, {"id": "booked", "step": "booked", "h": 72, "x": 1680, "y": 659.0}, {"id": "visit>1", "step": "case", "h": 72, "x": 1680, "y": 749.0}, {"id": "guide>1", "step": "visit", "h": 40, "reference": true, "x": 840, "y": 749.0}, {"id": "type>4", "step": "case", "h": 72, "x": 420, "y": 786.0}], "lines": [{"from": "order", "to": "answer", "target": "answer", "when": "Order found", "points": [[672, 200.0], [694, 200.0], [694, 155.0], [840, 155.0]]}, {"from": "order", "to": "case", "target": "case", "when": "Failed or no result", "points": [[672, 200.0], [694, 200.0], [694, 245.0], [840, 245.0]]}, {"from": "type", "to": "order", "target": "order", "when": "Order or delivery", "points": [[252, 511.0], [274, 511.0], [274, 200.0], [420, 200.0]]}, {"from": "send", "to": "refunded", "target": "refunded", "when": "Refund accepted", "points": [[2352, 81.0], [2374, 81.0], [2374, 36.0], [2520, 36.0]]}, {"from": "send", "to": "send>1", "target": "case", "when": "Failed or no result", "points": [[2352, 81.0], [2374, 81.0], [2374, 126.0], [2520, 126.0]]}, {"from": "approve", "to": "send", "target": "send", "when": "Approved", "points": [[1932, 171.0], [1954, 171.0], [1954, 81.0], [2100, 81.0]]}, {"from": "approve", "to": "rejected", "target": "rejected", "when": "Rejected", "points": [[1932, 171.0], [2100, 171.0]]}, {"from": "approve", "to": "approve>2", "target": "case", "when": "No answer in 2 days", "points": [[1932, 171.0], [1954, 171.0], [1954, 261.0], [2100, 261.0]]}, {"from": "amount", "to": "approve", "target": "approve", "when": "Yes", "points": [[1512, 245.0], [1534, 245.0], [1534, 171.0], [1680, 171.0]]}, {"from": "amount", "to": "amount>1", "target": "send", "when": "No", "points": [[1512, 245.0], [1680, 245.0]]}, {"from": "amount", "to": "amount>2", "target": "case", "when": "Amount unknown", "points": [[1512, 245.0], [1534, 245.0], [1534, 319.0], [1680, 319.0]]}, {"from": "allowed", "to": "amount", "target": "amount", "when": "Yes", "points": [[1092, 335.0], [1114, 335.0], [1114, 245.0], [1260, 245.0]]}, {"from": "allowed", "to": "explain", "target": "explain", "when": "No", "points": [[1092, 335.0], [1260, 335.0]]}, {"from": "allowed", "to": "allowed>2", "target": "case", "when": "Not clear", "points": [[1092, 335.0], [1114, 335.0], [1114, 425.0], [1260, 425.0]]}, {"from": "policy", "to": "allowed", "target": "allowed", "when": "Rule found", "points": [[672, 380.0], [694, 380.0], [694, 335.0], [840, 335.0]]}, {"from": "policy", "to": "policy>1", "target": "case", "when": "Failed or no result", "points": [[672, 380.0], [694, 380.0], [694, 425.0], [840, 425.0]]}, {"from": "type", "to": "policy", "target": "policy", "when": "Return or refund", "points": [[252, 511.0], [274, 511.0], [274, 380.0], [420, 380.0]]}, {"from": "invoice", "to": "invoice>0", "target": "answer", "when": "Invoice found", "points": [[672, 560.0], [694, 560.0], [694, 515.0], [840, 515.0]]}, {"from": "invoice", "to": "invoice>1", "target": "case", "when": "Failed or no result", "points": [[672, 560.0], [694, 560.0], [694, 605.0], [840, 605.0]]}, {"from": "type", "to": "invoice", "target": "invoice", "when": "Invoice or payment", "points": [[252, 511.0], [274, 511.0], [274, 560.0], [420, 560.0]]}, {"from": "solved", "to": "solved>0", "target": "answer", "when": "Yes", "points": [[1092, 695.0], [1114, 695.0], [1114, 650.0], [1260, 650.0]]}, {"from": "visit", "to": "booked", "target": "booked", "when": "Slot found", "points": [[1512, 740.0], [1534, 740.0], [1534, 695.0], [1680, 695.0]]}, {"from": "visit", "to": "visit>1", "target": "case", "when": "Failed or no result", "points": [[1512, 740.0], [1534, 740.0], [1534, 785.0], [1680, 785.0]]}, {"from": "solved", "to": "visit", "target": "visit", "when": "No", "points": [[1092, 695.0], [1114, 695.0], [1114, 740.0], [1260, 740.0]]}, {"from": "guide", "to": "solved", "target": "solved", "when": "Steps found", "points": [[672, 732.0], [694, 732.0], [694, 695.0], [840, 695.0]]}, {"from": "guide", "to": "guide>1", "target": "visit", "when": "Not in the manual", "points": [[672, 732.0], [694, 732.0], [694, 769.0], [840, 769.0]]}, {"from": "type", "to": "guide", "target": "guide", "when": "Product does not work", "points": [[252, 511.0], [274, 511.0], [274, 732.0], [420, 732.0]]}, {"from": "type", "to": "type>4", "target": "case", "when": "Anything else", "points": [[252, 511.0], [274, 511.0], [274, 822.0], [420, 822.0]]}], "size": {"w": 2772, "h": 858.0, "cw": 252}}, "risks": [{"title": "The main agent chooses the wrong specialist", "severity": "high", "components": ["main", "orders", "returns", "invoices", "faults"], "mitigation": "Clear description per agent and a test set with 20 questions per specialist. Run it again after every change.", "owner": "Service platform team", "status": "partly"}, {"title": "Money is paid out by mistake", "severity": "high", "components": ["returns", "refund", "finance"], "mitigation": "The agent only requests. A fixed rule checks the amount and a person decides above the limit.", "owner": "Finance", "status": "covered"}, {"title": "The link to the Foundry agent may still be in preview", "severity": "medium", "components": ["faults", "manual"], "mitigation": "Check the status on Microsoft Learn before go-live. Without this link the fault agent goes straight to a technician.", "owner": "Service platform team", "status": "open"}, {"title": "One gateway for two systems", "severity": "medium", "components": ["apim", "ordersys", "finance"], "mitigation": "Monitor it and test what staff see when it is down.", "owner": "Cloud team", "status": "open"}, {"title": "Several agents in one conversation cost more", "severity": "medium", "components": ["main", "budget"], "mitigation": "Measure the cost per conversation in a pilot before the rollout.", "owner": "Service platform team", "status": "open"}], "decisions": [{"decision": "One main agent with four specialists", "why": "Each team maintains its own specialist, with its own sources and tests."}, {"decision": "The refund limit is in the flow, not in the instructions", "why": "A model can ignore an instruction. A fixed condition cannot be talked around."}, {"decision": "Manuals are in Foundry", "why": "Searching 4,000 pages needs its own index and settings. The other agents do not."}, {"decision": "The conversation does not wait for approval", "why": "A person may take hours. The employee gets a message after the decision."}], "size": {"w": 2334, "h": 1068, "cw": 214, "ch": 96}};
+const ICONS={"users": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNNS41IDhhMi41IDIuNSAwIDEgMSA1IDAgMi41IDIuNSAwIDAgMS01IDBNOCA0YTQgNCAwIDEgMCAwIDggNCA0IDAgMCAwIDAtOG03LjUgNWExLjUgMS41IDAgMSAxIDMgMCAxLjUgMS41IDAgMCAxLTMgME0xNyA2YTMgMyAwIDEgMCAwIDYgMyAzIDAgMCAwIDAtNm0tMi43NSAxMy4wNHExLjA0LjQ0IDIuNzUuNDZjMi4yOCAwIDMuNTktLjcgNC4zLTEuNTZhMyAzIDAgMCAwIC43LTEuNzN2LS4wM2MwLTEuMi0uOTctMi4xOC0yLjE4LTIuMThIMTQuMXEuNi42My44MSAxLjVoNC45MWEuNy43IDAgMCAxIC42OC43bC0uMDQuMThxLS4wNS4yNS0uMzIuNkMxOS44IDE3LjQyIDE4Ljk3IDE4IDE3IDE4Yy0uOTggMC0xLjY3LS4xNS0yLjE3LS4zNHEtLjE0LjYyLS41OCAxLjM4TTQuMjUgMTRDMy4wMSAxNCAyIDE1IDIgMTYuMjV2LjI4bC4wMS4ycS4wMi4yMS4xLjUzYy4wOS40Mi4yOS45OC42OCAxLjU1QzMuNjEgMTkuOTcgNS4xNyAyMSA4IDIxczQuMzktMS4wMyA1LjItMi4yYTQuNSA0LjUgMCAwIDAgLjgtMi4yN3YtLjI4YzAtMS4yNC0xLTIuMjUtMi4yNS0yLjI1em0tLjc1IDIuNXYtLjI1YzAtLjQxLjM0LS43NS43NS0uNzVoNy41Yy40MSAwIC43NS4zNC43NS43NXYuMzRsLS4wNi4zM2MtLjA3LjI4LS4yLjY1LS40NiAxLjAyLS41LjcxLTEuNTYgMS41Ni0zLjk4IDEuNTZzLTMuNDktLjg1LTMuOTgtMS41NmEzIDMgMCAwIDEtLjUyLTEuNDMiLz48L3N2Zz4=", "conditional-access": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTQuODYgMTIuMTZjLjU2LjU3Ljg3IDEuMjcgMS4xIDIuMjNsLjEuNDUuMTguOTVjLjEuNDQuMTYuNy4yNi45cS40NSAxLjAyIDEuNiAyLjA3YS43NS43NSAwIDAgMS0xLjAyIDEuMSA4IDggMCAwIDEtMS45NS0yLjU1IDUgNSAwIDAgMS0uMzUtMS4xOGwtLjIxLTEuMS0uMDEtLjA2Yy0uMTgtLjg1LS40LTEuMzktLjc4LTEuNzYtLjctLjczLTIuMzUtLjU0LTIuOC4xNS0uNTUuOS0uNyAyLjQtLjI1IDMuOTJxLjUxIDEuNzYgMS4zNyAzLjQ3YS43NS43NSAwIDAgMS0xLjM0LjY3IDIyIDIyIDAgMCAxLTEuNDctMy43MmMtLjU2LTEuOTEtLjM4LTMuODYuNDMtNS4xNC45NS0xLjUgMy43NC0xLjgzIDUuMTQtLjRtLTIuMzcgMi4zMWMuNDItLjAxLjc2LjMxLjc4LjczYTggOCAwIDAgMCAxLjQ0IDQuM2wuMi4yNy4zLjM5YS43NS43NSAwIDAgMS0xLjEyIDFsLS4wNy0uMDktLjMtLjM5YTkuNCA5LjQgMCAwIDEtMS45NS01LjQzLjc1Ljc1IDAgMCAxIC43Mi0uNzhNOC44IDkuNGE2IDYgMCAwIDEgNi43My0uMjhxMS40LjkgMi4xIDIuMDlhLjc1Ljc1IDAgMCAxLTEuMy43NiA1IDUgMCAwIDAtMS42Mi0xLjYgNC41IDQuNSAwIDAgMC01LjAyLjI0Yy0xLjY0IDEuMi0yLjMzIDMuMjktMi4xMyA1LjQ4YTExIDExIDAgMCAwIDEuMTIgMy43Mi43NS43NSAwIDAgMS0xLjM1LjY3IDEyIDEyIDAgMCAxLTEuMjYtNC4yNWMtLjI1LTIuNjcuNjEtNS4yNiAyLjcyLTYuODNtOS4xNyA0LjNjLjQyLS4wMi43Ny4zLjc5LjcxcS4wNS45LjQ0IDEuNS4zNC40OS41Ny42bC4wNi4wMmEuNzUuNzUgMCAwIDEtLjQ0IDEuNDNxLS44LS4yNS0xLjQ0LTEuMjNhNC40IDQuNCAwIDAgMS0uNjktMi4yNC43NS43NSAwIDAgMSAuNzEtLjc5TTEwLjUxIDYuMWMuMTcuMzggMCAuODItLjM4IDFxLTIuNzUgMS4yMy00LjA4IDMuNTRhMTAgMTAgMCAwIDAtMS4xNiA2LjA4Ljc1Ljc1IDAgMSAxLTEuNS4yYy0uMjgtMi4yLjA2LTQuNzggMS4zNi03LjAzYTEwIDEwIDAgMCAxIDQuNzctNC4xNmMuMzgtLjE3LjgyIDAgMSAuMzdtMi4zNC0uNzlxMi43NS4wNiA1LjQ2IDIuNWExMC4zIDEwLjMgMCAwIDEgMy4zIDYuNTcuNzUuNzUgMCAxIDEtMS40OS4yIDguOSA4LjkgMCAwIDAtMi44LTUuNjZxLTIuMzQtMi4wOC00LjUtMi4xYS43NS43NSAwIDEgMSAuMDMtMS41bS02Ljg3LjAyYy4yOC4zLjI1Ljc4LS4wNiAxLjA2cS0uNC4zNi0uODQuODUtLjQyLjQ3LS44NSAxLjIyYS43NS43NSAwIDEgMS0xLjMtLjc1IDkgOSAwIDAgMSAyLTIuNDQuNzUuNzUgMCAwIDEgMS4wNS4wNm02LjU5LTIuOTdxMy4yOS4xNCA1LjUzIDEuODZhLjc1Ljc1IDAgMCAxLS45MiAxLjIgOCA4IDAgMCAwLTQuNjgtMS41NiA4LjcgOC43IDAgMCAwLTQuNzIuOThjLS4zOC4yMS0uODEuMS0xLjAzLS4yNUEuNzQuNzQgMCAwIDEgNyAzLjU2YTEwIDEwIDAgMCAxIDUuNTctMS4yIi8+PC9zdmc+", "managed-identity": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTIgMnEuNDYgMCAuOS4wOC0uOS42LTEuNTcgMS40OGEzLjUgMy41IDAgMCAwLTIuNzEgNC4zNWMuMDcuMjYgMCAuNTQtLjIuNzNMMy41IDEzLjU2djIuOTRoMnYtMS43NWMwLS40MS4zNC0uNzUuNzUtLjc1SDguNXYtMS4yNXEwLS4zMS4yMi0uNTNsMS45MS0xLjkycS4zNC43LjgzIDEuM0wxMCAxMy4wNnYxLjY5YzAgLjQxLS4zNC43NS0uNzUuNzVIN3YxLjc1YzAgLjQxLS4zNC43NS0uNzUuNzVoLTMuNWEuNzUuNzUgMCAwIDEtLjc1LS43NXYtNHEwLS4zMS4yMi0uNTNsNC44NS00Ljg2QTUuMDMgNS4wMyAwIDAgMSAxMiAybTQuNSAxLjVhNCA0IDAgMCAwLTEuOSA3LjUyYy4yNS4xMy40LjM5LjQuNjZ2Ny43NGwyLjAyIDEuODMgMi4xMi0xLjgtLjkyLS45MmEuNzUuNzUgMCAwIDEgMC0xLjA2bC45Ny0uOTctLjk3LS45N0EuOC44IDAgMCAxIDE4IDE1di0zLjMyYzAtLjI3LjE1LS41My40LS42NmE0IDQgMCAwIDAtMS45LTcuNTJtLTUuNSA0YTUuNSA1LjUgMCAxIDEgOC41IDQuNjF2Mi41OGwxLjI4IDEuMjhjLjI5LjMuMjkuNzcgMCAxLjA2bC0uOTcuOTcuOTcuOTdhLjc1Ljc1IDAgMCAxLS4wNSAxLjFsLTMuMjUgMi43NWEuNzUuNzUgMCAwIDEtLjk4LS4wMmwtMi43NS0yLjVhLjguOCAwIDAgMS0uMjUtLjU1di03LjY0QTUuNSA1LjUgMCAwIDEgMTEgNy41bTYuNS0xYTEgMSAwIDEgMS0yIDAgMSAxIDAgMCAxIDIgMCIvPjwvc3ZnPg==", "user": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTcuNzUgMTRDMTkgMTQgMjAgMTUgMjAgMTYuMjV2LjU3YzAgLjktLjMyIDEuNzYtLjkgMi40NFExNi43NCAyMi4wMSAxMiAyMnEtNC43NC4wMS03LjEtMi43NGEzLjggMy44IDAgMCAxLS45LTIuNDN2LS41OEM0IDE1IDUuMDEgMTQgNi4yNSAxNHptMCAxLjVINi4yNWEuNzUuNzUgMCAwIDAtLjc1Ljc1di41OGMwIC41My4yIDEuMDUuNTQgMS40NkM3LjMgMTkuNzYgOS4yNiAyMC41IDEyIDIwLjVxNC4wOSAwIDUuOTYtMi4yMWMuMzUtLjQxLjU0LS45My41NC0xLjQ3di0uNTdhLjc1Ljc1IDAgMCAwLS43NS0uNzVNMTIgMmE1IDUgMCAxIDEgMCAxMCA1IDUgMCAwIDEgMC0xMG0wIDEuNWEzLjUgMy41IDAgMSAwIDAgNyAzLjUgMy41IDAgMCAwIDAtNyIvPjwvc3ZnPg==", "teams": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTQuNzUgMTBjLjk3IDAgMS43NS43OCAxLjc1IDEuNzV2NC43NWE0LjUgNC41IDAgMCAxLTkgMHYtNC43NWMwLS45Ny43OS0xLjc1IDEuNzUtMS43NXptMCAxLjVoLTUuNWEuMjUuMjUgMCAwIDAtLjI1LjI1djQuNzVhMyAzIDAgMCAwIDYgMHYtNC43NWEuMjUuMjUgMCAwIDAtLjI1LS4yNW0tMTEtMS41aDMuMzhxLS41My42My0uNjIgMS41SDMuNzVhLjI1LjI1IDAgMCAwLS4yNS4yNVYxNWEyLjUgMi41IDAgMCAwIDMuMDggMi40M3EuMTMuNzYuNDUgMS40M1E2LjU1IDE5IDYgMTlhNCA0IDAgMCAxLTQtNHYtMy4yNWMwLS45Ny43OC0xLjc1IDEuNzUtMS43NW0xMy4xMiAwaDMuMzhjLjk3IDAgMS43NS43OCAxLjc1IDEuNzVWMTVhNCA0IDAgMCAxLTUuMDMgMy44N3EuMzItLjY4LjQ2LTEuNDQuMjcuMDcuNTcuMDdhMi41IDIuNSAwIDAgMCAyLjUtMi41di0zLjI1YS4yNS4yNSAwIDAgMC0uMjUtLjI1aC0yLjc2YTIuNyAyLjcgMCAwIDAtLjYyLTEuNU0xMiAzYTMgMyAwIDEgMSAwIDYgMyAzIDAgMCAxIDAtNm02LjUgMWEyLjUgMi41IDAgMSAxIDAgNSAyLjUgMi41IDAgMCAxIDAtNW0tMTMgMGEyLjUgMi41IDAgMSAxIDAgNSAyLjUgMi41IDAgMCAxIDAtNW02LjUuNWExLjUgMS41IDAgMSAwIDAgMyAxLjUgMS41IDAgMCAwIDAtM202LjUgMWExIDEgMCAxIDAgMCAyIDEgMSAwIDAgMCAwLTJtLTEzIDBhMSAxIDAgMSAwIDAgMiAxIDEgMCAwIDAgMC0yIi8+PC9zdmc+", "sharepoint": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTguOTcgMThhMTMgMTMgMCAwIDEtLjU1IDMuNTlxLS4yNy43Ni0uNTYgMS4xM2MtLjIuMjUtLjMzLjI4LS4zOC4yOC0uMDYgMC0uMi0uMDMtLjM5LS4yOGE0IDQgMCAwIDEtLjU1LTEuMTNjLS4zLS45Mi0uNTItMi4xOC0uNTYtMy41OXptLTMuOTkgMGMuMDQgMS41LjI2IDIuODcuNiAzLjlxLjE3LjQ4LjM4Ljg5QTUuNSA1LjUgMCAwIDEgMTIgMTh6bTcuOTggMEE1LjUgNS41IDAgMCAxIDE5IDIyLjc5cS4yLS40LjM3LS44OWMuMzQtMS4wMy41Ni0yLjQuNi0zLjl6TTguMTMgM2MuNiAwIDEuMTcuMjQgMS41OS42NmwxLjg0IDEuODRoNy4xOWMxLjggMCAzLjI1IDEuNDYgMy4yNSAzLjI1djQuMDZxLS42Ny0uNjUtMS41LTEuMDhWOC43NWMwLS45Ny0uNzgtMS43NS0xLjc1LTEuNzVoLTcuMTlMOS43MiA4Ljg0Yy0uNDIuNDItMSAuNjYtMS42LjY2SDMuNXY4LjI1YzAgLjk3Ljc4IDEuNzUgMS43NSAxLjc1aDYuMDZxLjI3LjguNzEgMS41SDUuMjVBMy4yNSAzLjI1IDAgMCAxIDIgMTcuNzVWNi4yNUMyIDQuNDUgMy40NiAzIDUuMjUgM3ptNy44MyA5LjIxcS0uMi40LS4zNy44OWMtLjM1IDEuMDMtLjU3IDIuNC0uNiAzLjlIMTJhNS41IDUuNSAwIDAgMSAzLjk2LTQuNzltMS41Mi0uMjFjLjA1IDAgLjE5LjAzLjM4LjI4cS4zLjM2LjU2IDEuMTNjLjMuOTIuNTEgMi4xOC41NSAzLjU5aC0yLjk5Yy4wNC0xLjQxLjI1LTIuNjcuNTYtMy41OXEuMjYtLjc2LjU1LTEuMTNjLjItLjI1LjMzLS4yOC4zOS0uMjhtMS41Mi4yMUE1LjUgNS41IDAgMCAxIDIyLjk2IDE3aC0yLjk5Yy0uMDQtMS41LS4yNi0yLjg3LS42LTMuOXEtLjE2LS40OC0uMzctLjg5TTUuMjUgNC41Yy0uOTcgMC0xLjc1Ljc4LTEuNzUgMS43NVY4aDQuNjNxLjMxIDAgLjUzLS4yMmwxLjUzLTEuNTMtMS41My0xLjUzYS44LjggMCAwIDAtLjUzLS4yMnoiLz48L3N2Zz4=", "copilot-studio": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTguNSAxMC4yNXYuMTRhMS41IDEuNSAwIDAgMC0xLjUtLjMyVjUuNzVhLjc1Ljc1IDAgMCAwLS43NS0uNzVoLTguNWEuNzUuNzUgMCAwIDAtLjc1Ljc1djQuNWMwIC40Mi4zNC43NS43NS43NWg4LjI4bC0uMDEuMDN2LjAxbC0uNDYgMS4zOXYuMDJsLS4wMy4wNUg3Ljc1Yy0xLjI0IDAtMi4yNS0xLTIuMjUtMi4yNXYtNC41YzAtMS4yNCAxLTIuMjUgMi4yNS0yLjI1aDMuNXYtLjc1YzAtLjM4LjI4LS43LjY1LS43NEwxMiAyYy4zOCAwIC43LjI4Ljc0LjY1bC4wMS4xdi43NWgzLjVjMS4yNCAwIDIuMjUgMSAyLjI1IDIuMjV6bS01LjQ2IDMuNzkuMTItLjA0aC02LjlDNSAxNCA0IDE1IDQgMTYuMjV2LjljMCAxLjEuNDggMi4xNCAxLjMgMi44NXEyLjM2IDIgNi43IDIgMy4xMiAwIDUuMjEtMS4wM2ExLjYgMS42IDAgMCAxLTEuMTctMXYtLjAxbC0uMDMtLjFhMTEgMTEgMCAwIDEtNC4wMS42NHEtMy44MyAwLTUuNzEtMS42NGEyLjMgMi4zIDAgMCAxLS43OS0xLjd2LS45MWMwLS40MS4zNC0uNzUuNzUtLjc1SDEyYTEuNSAxLjUgMCAwIDEgMS4wMy0xLjQ2ek0xMSA3Ljc0YTEuMjUgMS4yNSAwIDEgMC0yLjUgMCAxLjI1IDEuMjUgMCAwIDAgMi41IDBtMy4yNC0xLjI0YTEuMjUgMS4yNSAwIDEgMSAwIDIuNSAxLjI1IDEuMjUgMCAwIDEgMC0yLjVtMS44NSAxMC45MWEzIDMgMCAwIDAtMS4zNS0uOTVMMTMuMzYgMTZhLjU0LjU0IDAgMCAxIDAtMS4wM2wxLjM4LS40NGEyLjggMi44IDAgMCAwIDEuNzYtMS43N2wuMDEtLjAzLjQ1LTEuMzhhLjU0LjU0IDAgMCAxIDEuMDMgMGwuNDQgMS4zOGEyLjggMi44IDAgMCAwIDEuOCAxLjhsMS4zOC40NC4wMy4wMWEuNTQuNTQgMCAwIDEgMCAxLjAzbC0xLjM4LjQ0YTIuOCAyLjggMCAwIDAtMS44IDEuOGwtLjQ1IDEuMzhhLjYuNiAwIDAgMS0uMi4yNi41NC41NCAwIDAgMS0uODItLjI2bC0uNDUtMS4zOHEtLjE1LS40Ni0uNDUtLjg1bTcuNyAzLjgtLjc3LS4yNWExLjYgMS42IDAgMCAxLTEtMWwtLjI1LS43NmEuMy4zIDAgMCAwLS41NyAwbC0uMjUuNzdhMS42IDEuNiAwIDAgMS0uOTggMWwtLjc3LjI0YS4zLjMgMCAwIDAgMCAuNTdsLjc3LjI1YTEuNiAxLjYgMCAwIDEgMSAxbC4yNS43N2EuMy4zIDAgMCAwIC41NyAwbC4yNC0uNzdhMS42IDEuNiAwIDAgMSAxLTFsLjc3LS4yNGEuMy4zIDAgMCAwIDAtLjU3eiIvPjwvc3ZnPg==", "power-automate": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTggNS41YTIuNSAyLjUgMCAxIDAgMCA1IDIuNSAyLjUgMCAwIDAgMC01bS0zLjk0IDEuNzhhNCA0IDAgMSAxIC4wMiAxLjUyYy0uNzYuMTktMS4zMy44OC0xLjMzIDEuN3YzYzAgMS42NS0xLjIzIDMtMi44MSAzLjIyYTQgNCAwIDEgMS0uMDItMS41MiAxLjc1IDEuNzUgMCAwIDAgMS4zMy0xLjd2LTNjMC0xLjY1IDEuMjMtMyAyLjgxLTMuMjJNNiAxMy41YTIuNSAyLjUgMCAxIDAgMCA1IDIuNSAyLjUgMCAwIDAgMC01Ii8+PC9zdmc+", "dataverse": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMyA2LjI1QzMgNC40NSA0LjQ2IDMgNi4yNSAzaDExLjVDMTkuNTUgMyAyMSA0LjQ2IDIxIDYuMjV2MTEuNWMwIDEuOC0xLjQ2IDMuMjUtMy4yNSAzLjI1SDYuMjVBMy4yNSAzLjI1IDAgMCAxIDMgMTcuNzV6TTYuMjUgNC41Yy0uOTcgMC0xLjc1Ljc4LTEuNzUgMS43NVY4LjVoNHYtNHpNNC41IDEwdjRoNHYtNHptNS41IDB2NGg0di00em01LjUgMHY0aDR2LTR6TTE0IDE1LjVoLTR2NGg0em0xLjUgNGgyLjI1Yy45NyAwIDEuNzUtLjc4IDEuNzUtMS43NVYxNS41aC00em0wLTExaDRWNi4yNWMwLS45Ny0uNzgtMS43NS0xLjc1LTEuNzVIMTUuNXptLTEuNS00aC00djRoNHptLTkuNSAxMXYyLjI1YzAgLjk3Ljc4IDEuNzUgMS43NSAxLjc1SDguNXYtNHoiLz48L3N2Zz4=", "foundry-agent": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTcuNzUgMTRDMTkgMTQgMjAgMTUgMjAgMTYuMjV2LjljMCAxLjEtLjQ3IDIuMTQtMS4zIDIuODVxLTIuMzYgMi02LjcgMnQtNi43LTJBMy44IDMuOCAwIDAgMSA0IDE3LjE2di0uOTFDNCAxNSA1LjAxIDE0IDYuMjUgMTR6bTAgMS41SDYuMjVhLjc1Ljc1IDAgMCAwLS43NS43NXYuOWMwIC42Ni4yOSAxLjI5Ljc5IDEuNzFROC4xNyAyMC41IDEyIDIwLjVxMy44My0uMDEgNS43Mi0xLjY0Yy41LS40My43OC0xLjA1Ljc4LTEuN3YtLjkxYS43NS43NSAwIDAgMC0uNzUtLjc1TTExLjkgMmguMWMuMzggMCAuNy4yOC43NC42NWwuMDEuMXYuNzVoMy41YzEuMjQgMCAyLjI1IDEgMi4yNSAyLjI1djQuNWMwIDEuMjUtMSAyLjI1LTIuMjUgMi4yNWgtOC41Yy0xLjI0IDAtMi4yNS0xLTIuMjUtMi4yNXYtNC41YzAtMS4yNCAxLTIuMjUgMi4yNS0yLjI1aDMuNXYtLjc1YzAtLjM4LjI4LS43LjY1LS43NEwxMiAyem00LjM1IDNoLTguNWEuNzUuNzUgMCAwIDAtLjc1Ljc1djQuNWMwIC40Mi4zNC43NS43NS43NWg4LjVjLjQxIDAgLjc1LS4zMy43NS0uNzV2LTQuNWEuNzUuNzUgMCAwIDAtLjc1LS43NW0tNi41IDEuNWExLjI1IDEuMjUgMCAxIDEgMCAyLjUgMS4yNSAxLjI1IDAgMCAxIDAtMi41bTQuNSAwYTEuMjUgMS4yNSAwIDEgMSAwIDIuNSAxLjI1IDEuMjUgMCAwIDEgMC0yLjUiLz48L3N2Zz4=", "ai-search": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTQuODIgMTEuOHEuNjItLjkxLjYzLTIuMDhhMy43MiAzLjcyIDAgMSAwLTEuNjUgMy4xbDIuNDcgMi40Ny4wNy4wNmEuNzIuNzIgMCAwIDAgLjk1LTEuMDl6bS0zLjEtNC4zNWEyLjI4IDIuMjggMCAxIDEgMCA0LjU1IDIuMjggMi4yOCAwIDAgMSAwLTQuNTVNNi41IDJBMi41IDIuNSAwIDAgMCA0IDQuNXYxNUEyLjUgMi41IDAgMCAwIDYuNSAyMmgxMy4yNWEuNzUuNzUgMCAwIDAgMC0xLjVINi41YTEgMSAwIDAgMS0xLTFoMTQuMjVjLjQxIDAgLjc1LS4zNC43NS0uNzVWNC41QTIuNSAyLjUgMCAwIDAgMTggMnpNMTkgMThINS41VjQuNWExIDEgMCAwIDEgMS0xSDE4YTEgMSAwIDAgMSAxIDF6Ii8+PC9zdmc+", "api-management": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTIgMy41QTcuNSA3LjUgMCAwIDAgNC41IDExdi4yNWEuNzUuNzUgMCAwIDEtMS41IDBWMTFhOSA5IDAgMCAxIDE4IDB2LjI1YS43NS43NSAwIDAgMS0xLjUgMFYxMUE3LjUgNy41IDAgMCAwIDEyIDMuNW0wIDNBNC41IDQuNSAwIDAgMCA3LjUgMTF2LjI1YS43NS43NSAwIDAgMS0xLjUgMFYxMWE2IDYgMCAxIDEgMTIgMHYuMjVhLjc1Ljc1IDAgMCAxLTEuNSAwVjExQTQuNSA0LjUgMCAwIDAgMTIgNi41TTEyIDhhMyAzIDAgMCAwLS43NSA1LjlWMTZINmEzIDMgMCAxIDAgMCA2aDEyYTMgMyAwIDEgMCAwLTZoLTUuMjV2LTIuMUEzIDMgMCAwIDAgMTIgOG0tMS41IDNhMS41IDEuNSAwIDEgMSAzIDAgMS41IDEuNSAwIDAgMS0zIDBNNiAxNy41aDEyYTEuNSAxLjUgMCAwIDEgMCAzSDZhMS41IDEuNSAwIDAgMSAwLTMiLz48L3N2Zz4=", "external-system": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTkuNDkgNS41N2E1Ljk3IDUuOTcgMCAwIDEtMS45IDguOTZjLS42NC4zNS0xLjQyLjE0LTEuOTQtLjM4bC01LjgtNS44Yy0uNTItLjUyLS43My0xLjMtLjM4LTEuOTVhNiA2IDAgMCAxIDguOTYtMS44OWwyLjI5LTIuMjlhLjc1Ljc1IDAgMSAxIDEuMDYgMS4wNnptLTIuMDIgNy4yNmE0LjUgNC41IDAgMSAwLTYuMy02LjNjLS4yNy4zNS0uMTkuODMuMTIgMS4xNGw1LjA0IDUuMDRjLjMxLjMuOC4zOSAxLjE0LjEyTTMuMjggMjEuNzhsMi4zLTIuMjlhNS45NyA1Ljk3IDAgMCAwIDguOTUtMS45Yy4zNS0uNjQuMTQtMS40Mi0uMzgtMS45NGwtNS44LTUuOGMtLjUyLS41Mi0xLjMtLjczLTEuOTUtLjM4YTYgNiAwIDAgMC0xLjg5IDguOTZsLTIuMjkgMi4yOWEuNzUuNzUgMCAxIDAgMS4wNiAxLjA2bTQuMzktMTAuNDkgNS4wNCA1LjA0Yy4zLjMxLjM5LjguMTIgMS4xNGE0LjUgNC41IDAgMSAxLTYuMy02LjNjLjM1LS4yNy44My0uMTkgMS4xNC4xMiIvPjwvc3ZnPg==", "power-platform": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTAuNTIgNC4yNWE0LjUgNC41IDAgMCAxIDMuMDcuMDRsNS45MSAyLjFhMyAzIDAgMCAxIDEgLjU5di0uNDJhMiAyIDAgMCAwLTEuMzMtMS44OEwxNCAyLjg1YTYgNiAwIDAgMC00LjAyIDBMNC44MyA0LjY4QTIgMiAwIDAgMCAzLjUgNi41NnYuNDJhMyAzIDAgMCAxIDEtLjZsNS45MS0yLjFxLjA2IDAgLjEtLjAzbS00LjA3IDUuODZjLjE0LS4zOS41Ny0uNi45Ni0uNDVMMTIgMTEuMjhsNC42LTEuNjJhLjc1Ljc1IDAgMCAxIC41IDEuNGwtNC4zNSAxLjU1djQuNzJhLjc1Ljc1IDAgMCAxLTEuNSAwdi00LjcybC00LjM0LTEuNTRhLjc1Ljc1IDAgMCAxLS40Ni0uOTZtNC4zLTQuODhjLjgtLjI5IDEuNy0uMjkgMi41IDBsNS45MiAyLjFBMiAyIDAgMCAxIDIwLjUgOS4ydjguMjRhMiAyIDAgMCAxLTEuMzMgMS44OGwtNS45MiAyLjFjLS44LjI5LTEuNy4yOS0yLjUgMGwtNS45Mi0yLjFhMiAyIDAgMCAxLTEuMzMtMS44OFY5LjJhMiAyIDAgMCAxIDEuMzMtMS44OHptMiAxLjQxYTIuMyAyLjMgMCAwIDAtMS41IDBsLTUuOTIgMi4xYS41LjUgMCAwIDAtLjMzLjQ3djguMjRjMCAuMi4xMy40LjMzLjQ3bDUuOTIgMi4xYy40OC4xNyAxLjAyLjE3IDEuNSAwbDUuOTItMi4xYS41LjUgMCAwIDAgLjMzLS40N1Y5LjJhLjUuNSAwIDAgMC0uMzMtLjQ3eiIvPjwvc3ZnPg==", "purview": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTkuNzUgMkMyMC45OSAyIDIyIDMgMjIgNC4yNXY1LjQ2YzAgLjg2LS4zNCAxLjY5LS45NSAyLjNsLS40Mi40MmEzLjUgMy41IDAgMCAwLS45NS0xLjE3bC4zLS4zMWMuMzQtLjMzLjUyLS43Ny41Mi0xLjI0VjQuMjVhLjc1Ljc1IDAgMCAwLS43NS0uNzVoLTUuNDdjLS40NiAwLS45LjE4LTEuMjMuNTFsLTguNTIgOC41M2MtLjY3LjY4LS42NiAxLjc4LjAyIDIuNDZMOSAxOS40NWMuNjguNjggMS44LjY4IDIuNDggMGwuNTEtLjUxdjIuMDFjLTEuMjYuOC0yLjk1LjY2LTQuMDUtLjQ0TDMuNSAxNi4wNmEzLjI1IDMuMjUgMCAwIDEgMC00LjZsOC41LTguNWEzLjMgMy4zIDAgMCAxIDIuMy0uOTZ6TTE3IDUuNWExLjUgMS41IDAgMSAxIDAgMyAxLjUgMS41IDAgMCAxIDAtM00xNSAxNWgtLjVjLS44MyAwLTEuNS42Ny0xLjUgMS41djVjMCAuODMuNjcgMS41IDEuNSAxLjVoNmMuODMgMCAxLjUtLjY3IDEuNS0xLjV2LTVjMC0uODMtLjY3LTEuNS0xLjUtMS41SDIwdi0xYTIuNSAyLjUgMCAwIDAtNSAwem0xLjUtMWExIDEgMCAxIDEgMiAwdjFoLTJ6bTIgNWExIDEgMCAxIDEtMiAwIDEgMSAwIDAgMSAyIDAiLz48L3N2Zz4=", "application-insights": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJtOC40NiA2LjggMy4yOSAxMy42M2MuMTcuNzMgMS4yLjc3IDEuNDQuMDVsMy4yNi0xMC4xMi41OCAyLjFjLjEuMzIuMzkuNTQuNzIuNTRoMy41YS43NS43NSAwIDAgMCAwLTEuNWgtMi45M2wtMS4xLTMuOTVhLjc1Ljc1IDAgMCAwLTEuNDQtLjAzbC0zLjIgOS45Ni0zLjM1LTEzLjljLS4xOS0uNzYtMS4yNi0uNzctMS40Ni0uMDJsLTIuMSA3Ljk0SDIuNzVhLjc1Ljc1IDAgMCAwIDAgMS41aDMuNWMuMzQgMCAuNjMtLjIzLjcyLS41NnoiLz48L3N2Zz4=", "cost": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjNDc1NTY5IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTAuNSA4YTMgMyAwIDEgMCAwIDYgMyAzIDAgMCAwIDAtNk05IDExYTEuNSAxLjUgMCAxIDEgMyAwIDEuNSAxLjUgMCAwIDEtMyAwTTIgNy4yNUMyIDYuMDEgMyA1IDQuMjUgNWgxMi41QzE3Ljk5IDUgMTkgNiAxOSA3LjI1djcuNWMwIDEuMjQtMSAyLjI1LTIuMjUgMi4yNUg0LjI1QzMuMDEgMTcgMiAxNiAyIDE0Ljc1em0yLjI1LS43NWEuNzUuNzUgMCAwIDAtLjc1Ljc1VjhoLjc1Yy40MSAwIC43NS0uMzQuNzUtLjc1VjYuNXptLS43NSA2aC43NWMxLjI0IDAgMi4yNSAxIDIuMjUgMi4yNXYuNzVoOHYtLjc1YzAtMS4yNCAxLTIuMjUgMi4yNS0yLjI1aC43NXYtM2gtLjc1Yy0xLjI0IDAtMi4yNS0xLTIuMjUtMi4yNVY2LjVoLTh2Ljc1YzAgMS4yNC0xIDIuMjUtMi4yNSAyLjI1SDMuNXptMTQtNC41di0uNzVhLjc1Ljc1IDAgMCAwLS43NS0uNzVIMTZ2Ljc1YzAgLjQxLjM0Ljc1Ljc1Ljc1em0wIDZoLS43NWEuNzUuNzUgMCAwIDAtLjc1Ljc1di43NWguNzVjLjQxIDAgLjc1LS4zNC43NS0uNzV6bS0xNCAuNzVjMCAuNDEuMzQuNzUuNzUuNzVINXYtLjc1YS43NS43NSAwIDAgMC0uNzUtLjc1SDMuNXptLjkgMy43NUEzIDMgMCAwIDAgNyAyMGgxMC4yNUE0Ljc1IDQuNzUgMCAwIDAgMjIgMTUuMjVWMTBhMyAzIDAgMCAwLTEuNS0yLjZ2Ny44NWMwIDEuOC0xLjQ2IDMuMjUtMy4yNSAzLjI1eiIvPjwvc3ZnPg=="};
+const L={"overview": "Overview", "story": "Follow the question", "routes": "Routes", "permissions": "Permissions", "data": "Data", "cost": "Cost", "risks": "Risks", "environments": "Environments", "documentation": "Documentation", "architecture": "Architecture", "exampleNote": "Example with fictional data", "search": "Find a component", "light": "Light", "dark": "Dark", "print": "Print", "present": "Present", "stop": "Stop", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "fit": "Fit to screen", "previous": "Previous", "next": "Next", "again": "Start again", "use": "Use", "read": "Read", "edit": "Edit", "manage": "Manage", "noAccess": "none", "none": "No data", "unknown": "Not filled in", "public": "Public", "internal": "Internal", "confidential": "Confidential", "sensitive": "Sensitive", "high": "High", "medium": "Medium", "low": "Low", "risk_high": "High risk", "risk_medium": "Medium risk", "risk_low": "Low risk", "open": "Open", "partly": "Partly covered", "covered": "Covered", "existing": "Existing", "new": "New", "changing": "Changing", "unconfirmed": "Unconfirmed", "usage": "Usage, differs per month", "fixed": "Fixed amount or license", "included": "Already in place or no cost", "by_agent": "Agent decides", "by_rule": "Fixed rule", "by_user": "User decides", "by_human": "A person approves", "byText_agent": "Chooses based on instructions and descriptions. The outcome can vary, so testing is needed.", "byText_rule": "A fixed condition. Works the same every time.", "byText_user": "Depends on what the user says.", "byText_human": "Someone approves or rejects.", "routesTitle": "Which question takes which route", "routesHint": "Click an example question above the map, or click a step.", "whoDecides": "Who decides at a choice", "exampleQuestion": "Example question", "showOnMap": "Show on the map", "allRoutes": "All routes", "backToRoutes": "Back to the routes", "continueAt": "Continue at:", "decides": "Who decides", "basedOn": "Based on", "uses": "Uses", "action": "Action", "component": "Component", "whatNext": "What happens next", "always": "Always", "howHere": "How you get here", "inRoutes": "In the routes", "connection": "Connection", "connections": "Connections", "components": "Components", "from": "From", "to": "To", "toLower": "to", "fromLower": "from", "identity": "Identity", "protocol": "Protocol", "what": "What", "where": "Where it lives", "whoMay": "Who can do what", "kind": "Kind", "sensitivity": "Sensitivity", "storage": "Stored in", "retention": "Retention", "model": "Model", "note": "Note", "security": "Security", "perEnvironment": "Per environment", "ownership": "Ownership", "owner": "Owner", "source": "Source", "group": "Group", "accessTo": "Access to {n} components", "risksTitle": "Risks and mitigations", "risksHint": "Click a risk to see where it applies.", "dataTitle": "Where the data is", "dataHint": "Per component: which data, where and for how long.", "costTitle": "What you pay for", "costHint": "Usage can differ per month. The rest is fixed or already in place.", "atAGlance": "{title} at a glance", "nComponents": "components", "nConnections": "connections", "nRisks": "open risks", "clickHint": "Click a component or line for details.", "numbersHint": "The numbers belong to the Follow the question tab.", "decisions": "Key decisions", "type": "Type", "access": "Access", "gate": "Before the release to here", "environmentsTitle": "From development to production", "environmentsHint": "Building happens in the first environment. The other environments only receive changes through a release.", "place": "Zone", "whatItDoes": "What it does", "status": "Status", "route": "Route", "stepsTitle": "Steps and choices", "step": "Step", "explanation": "Explanation", "after": "Next", "rolesTitle": "Roles and groups", "role": "Role", "risk": "Risk", "severity": "Severity", "mitigation": "Mitigation", "decision": "Decision", "why": "Why"};
+/* D (the map), ICONS and L (labels) are filled in by build.py. */
+const $ = q => document.querySelector(q), body = document.body, root = document.documentElement;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const index = list => Object.fromEntries((list || []).map(x => [x.id, x]));
+const comps = index(D.components), zones = index(D.zones), links = index(D.connections), roles = index(D.roles);
+const story = D.story || [], risks = D.risks || [], envs = D.environments || [], routes = D.routes;
+const steps = index(routes?.steps), questions = routes?.examples || [], nodes = index(routes?.nodes);
+const parentLine = Object.fromEntries((routes?.lines || []).map(l => [l.to, l]));
+const DECIDER_COLOR = {agent: 'edit', rule: 'read', user: 'use', human: 'manage'};
+const LINE_COLOR = {public: 'read', internal: 'use', confidential: 'edit', sensitive: 'manage'};
+const hasData = c => c.data?.class && c.data.class != 'none';
+const VIEWS = ['overview', story.length && 'story', routes && 'routes', D.roles?.length && 'permissions', D.components.some(hasData) && 'data',
+  D.components.some(c => c.cost) && 'cost', risks.length && 'risks', envs.length && 'environments', 'documentation'].filter(Boolean);
+const hash = new URLSearchParams(location.hash.slice(1));
+/* What is selected now. question is an index in questions, node an id in the tree. */
+let view = 'overview', comp = null, link = null, step = 0, question = null, node = null, routeOnMap = false, role = D.roles?.[0]?.id, dataClass = null, cam = {x: 0, y: 0, s: 1};
+
+/* ---------- fixed texts ---------- */
+const headline = [D.customer, D.version, D.date, D.example && L.exampleNote].filter(Boolean);
+$('#title').textContent = D.title;
+$('#subtitle').textContent = headline.join('  |  ');
+$('#footer').innerHTML = `<span>${esc([D.title, ...headline].join('  |  '))}</span><span>${esc(D.author)}</span>`;
+$('#tabs').innerHTML = VIEWS.map(v => `<button role="tab" data-view="${v}">${esc(L[v])}</button>`).join('');
+$('#names').innerHTML = D.components.map(c => `<option value="${esc(c.name)}">`).join('');
+$('#search').placeholder = L.search; $('#search').setAttribute('aria-label', L.search);
+$('#print').textContent = L.print; $('#present').textContent = L.present; $('#fit').textContent = L.fit; $('#back').textContent = L.previous;
+$('#in').setAttribute('aria-label', L.zoomIn); $('#out').setAttribute('aria-label', L.zoomOut);
+
+/* ---------- drawing the map ---------- */
+const stage = $('#stage'), tree = $('#tree'), canvas = $('#canvas'), size = D.size;
+stage.style.width = size.w + 'px'; stage.style.height = size.h + 'px';
+
+/* Turns points into a path with rounded corners. */
+const path = p => {
+  let s = `M${p[0]}`;
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], c = p[i + 1];
+    if (!c) { s += `L${b}`; break; }
+    const r = Math.min(11, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, Math.hypot(c[0] - b[0], c[1] - b[1]) / 2);
+    const towards = (q, t) => { const l = Math.hypot(t[0] - q[0], t[1] - q[1]) || 1; return [q[0] + (t[0] - q[0]) / l * r, q[1] + (t[1] - q[1]) / l * r]; };
+    s += `L${towards(b, a)}Q${b} ${towards(b, c)}`;
+  }
+  return s;
+};
+const drawn = D.connections.filter(k => k.points?.length);
+const taken = [];
+const crossesLine = (q, id, w, h) => drawn.some(k => k.id != id && k.points.some((b, i) => {
+  if (!i) return false;
+  const a = k.points[i - 1];
+  return Math.min(a[0], b[0]) < q.x + w / 2 && Math.max(a[0], b[0]) > q.x - w / 2 && Math.min(a[1], b[1]) < q.y + h / 2 && Math.max(a[1], b[1]) > q.y - h / 2;
+}));
+/* Finds the spot with the least overlap for a label, as close to its own line as possible. */
+const findSpot = (p, w, h, id, lit) => {
+  let best, lowest = 1e9;
+  const touches = (q, x, y, b, v) => Math.abs(x - q.x) < (w + b) / 2 + 3 && Math.abs(y - q.y) < (h + v) / 2 + 3;
+  const beside = h > 26 ? [[0, 0], [w / 2 + 12, 0], [-w / 2 - 12, 0], [0, h / 2 + 8], [0, -h / 2 - 8], [0, size.ch / 2 + 18], [0, -size.ch / 2 - 18]] : [[0, 0]];
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (const t of [.5, .35, .65, .2, .8]) for (const [dx, dy] of beside) {
+      const q = {x: a[0] + (b[0] - a[0]) * t + dx, y: a[1] + (b[1] - a[1]) * t + dy};
+      let cost = Math.hypot(dx, dy) * .5 + Math.abs(t - .5) * 20 - length * .03;
+      for (const o of taken) if (touches(q, o.x, o.y, o.w, o.h)) cost += 1000;
+      for (const o of D.components) if (touches(q, o.x + size.cw / 2, o.y + size.ch / 2, size.cw, size.ch)) cost += !lit || lit.has(o.id) ? 600 : 60;
+      if (crossesLine(q, id, w, h)) cost += 30;
+      if (cost < lowest) { lowest = cost; best = q; }
+    }
+  }
+  return best;
+};
+const numbers = {};
+story.forEach((s, i) => (s.connections || []).forEach(k => numbers[k] ??= i + 1));
+for (const k of drawn) if (numbers[k.id]) { k.dot = findSpot(k.points, 26, 26, k.id); taken.push({...k.dot, w: 26, h: 26, id: k.id}); }
+
+const image = c => `<i><img alt="" src="${ICONS[c.icon]}"></i>`;
+const box = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+stage.innerHTML = D.zones.map(z => `<div class="zone${z.band ? ' band' : ''}" style="${box(z.x, z.y, z.w, z.h)};--k:${esc(z.color)}"><div><b>${esc(z.name)}</b><span>${esc(z.subtitle)}</span></div></div>`).join('')
+  + `<svg width="${size.w}" height="${size.h}">`
+  + drawn.map(k => `<path class="line" data-link="${esc(k.id)}" d="${path(k.points)}"/><path class="hit" data-link="${esc(k.id)}" d="${path(k.points)}"/>`).join('')
+  + drawn.filter(k => k.dot).map(k => `<g class="nr-dot" data-link="${esc(k.id)}" transform="translate(${k.dot.x} ${k.dot.y})"><circle r="13"/><text y="5">${numbers[k.id]}</text></g>`).join('') + '</svg>'
+  + D.components.map(c => `<button class="card" data-comp="${esc(c.id)}" style="${box(c.x, c.y, size.cw, size.ch)}">${image(c)}<span><b>${esc(c.name)}</b><small>${esc(c.short)}</small></span><em></em></button>`).join('')
+  + `<svg id="labels" width="${size.w}" height="${size.h}"></svg>`;
+
+/* ---------- drawing the routes ---------- */
+if (routes) {
+  const m = routes.size; tree.style.width = m.w + 'px'; tree.style.height = m.h + 'px';
+  const card = n => {
+    const s = steps[n.step], c = comps[s.component];
+    if (n.reference) return `<span><b>${esc(L.continueAt)} ${esc(s.title)}</b></span>`;
+    return (c ? image(c) : '') + `<span><b>${esc(s.title)}</b>${s.kind != 'question' && s.connector ? `<small>${esc(s.connector)}</small>` : ''}</span>`
+      + (s.kind == 'question' ? `<em class="tag" style="--m:var(--${DECIDER_COLOR[s.decides]})">${esc(L['by_' + s.decides])}</em>` : '');
+  };
+  tree.innerHTML = `<svg width="${m.w}" height="${m.h}">${routes.lines.map((l, i) => `<path class="line" data-i="${i}" d="${path(l.points)}"/>`).join('')}</svg>`
+    + routes.lines.map((l, i) => { const p = l.points.at(-1); return l.when ? `<div class="when" data-i="${i}" style="left:${p[0] - 134}px;top:${p[1]}px">${esc(l.when)}</div>` : ''; }).join('')
+    + routes.nodes.map(n => `<button class="card is-${n.reference ? 'reference' : steps[n.step].kind}" data-node="${esc(n.id)}" style="${box(n.x, n.y, m.cw, n.h)}">${card(n)}</button>`).join('');
+}
+/* Arrow heads live outside the map and the tree, because browsers do not draw markers from a hidden svg. */
+body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute"><defs>${['wire', 'accent', 'use', 'read', 'edit', 'manage'].map(m => { const w = m == 'wire' ? 8 : 15; return `<marker id="tip-${m}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${w}" markerHeight="${w}" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--${m})"/></marker>`; }).join('')}</defs></svg>`);
+
+/* The chosen route as tree nodes: from an example question, or everything before the clicked step. */
+const trail = () => {
+  const ns = [], ls = new Set;
+  if (question != null) {
+    const r = questions[question].route; let now = r[0]; ns.push(now);
+    for (const target of r.slice(1)) {
+      const l = routes.lines.find(l => l.from == now && l.target == target);
+      if (!l) break;
+      ls.add(l); ns.push(l.to); now = nodes[l.to].reference ? target : l.to;
+    }
+  } else if (node) {
+    let n = node; ns.push(n);
+    while (parentLine[n]) { ls.add(parentLine[n]); n = parentLine[n].from; ns.unshift(n); }
+  }
+  return {ns, ls};
+};
+const identityOf = s => s.identity || [...new Set((s.connections || []).map(i => links[i].identity).filter(Boolean))].join(', ');
+
+/* ---------- camera ---------- */
+const move = smooth => { const t = view == 'routes' ? tree : stage; t.classList.toggle('smooth', !!smooth); t.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`; };
+const frame = (x, y, w, h, max, smooth = true) => {
+  const d = canvas.getBoundingClientRect(), bar = $('#options').offsetHeight, top = bar ? bar + 18 : 18;
+  cam.s = Math.min(max, (d.width - 36) / w, (d.height - top - 22) / h);
+  cam.x = (d.width - w * cam.s) / 2 - x * cam.s; cam.y = top + (d.height - top - 18 - h * cam.s) / 2 - y * cam.s;
+  move(smooth);
+};
+const frameAll = (smooth = true) => { const m = view == 'routes' ? routes.size : size; frame(-4, -14, m.w + 8, m.h + 18, 2, smooth); };
+const frameTrail = () => {
+  const l = trail().ns.map(i => nodes[i]);
+  if (!l.length) return frameAll();
+  const x = Math.min(...l.map(n => n.x)) - 30, y = Math.min(...l.map(n => n.y)) - 40;
+  frame(x, y, Math.max(...l.map(n => n.x)) + routes.size.cw + 30 - x, Math.max(...l.map(n => n.y + n.h)) + 40 - y, 1.3);
+};
+const frameComps = (ids, smooth = true) => {
+  const l = ids.map(i => comps[i]).filter(Boolean);
+  if (!l.length) return frameAll(smooth);
+  const x = Math.min(...l.map(c => c.x)) - 110, y = Math.min(...l.map(c => c.y)) - 80;
+  frame(x, y, Math.max(...l.map(c => c.x)) + size.cw + 110 - x, Math.max(...l.map(c => c.y)) + size.ch + 80 - y, 1.35, smooth);
+};
+
+/* ---------- colours per view ---------- */
+function paintTree() {
+  const {ns, ls} = trail(), some = ns.length > 0, set = new Set(ns);
+  tree.querySelectorAll('.card').forEach(e => { const i = e.dataset.node; e.classList.toggle('dim', some && !set.has(i)); e.classList.toggle('chosen', i == node); });
+  tree.querySelectorAll('.line').forEach(e => {
+    const on = ls.has(routes.lines[e.dataset.i]);
+    e.classList.toggle('on', on); e.classList.toggle('run', on); e.classList.toggle('dim', some && !on);
+    e.style.markerEnd = `url(#tip-${on ? 'accent' : 'wire'})`;
+  });
+  tree.querySelectorAll('.when').forEach(e => e.classList.toggle('dim', some && !ls.has(routes.lines[e.dataset.i])));
+}
+function paint() {
+  if (view == 'routes') return paintTree();
+  const on = new Set, lit = new Map, tags = {}; let filter = false;
+  const light = i => { lit.set(i, 'accent'); on.add(links[i].from).add(links[i].to); };
+  const s = view == 'story' ? story[step] : null;
+  if (s) { filter = true; (s.components || []).forEach(i => on.add(i)); (s.connections || []).forEach(light); }
+  else if (view == 'permissions') {
+    filter = true;
+    for (const c of D.components) { const p = (c.permissions || []).find(p => p.role == role); if (p) { on.add(c.id); tags[c.id] = [L[p.level], p.level]; } }
+  } else if (view == 'data') {
+    filter = !!dataClass;
+    for (const c of D.components) if (hasData(c)) { tags[c.id] = [L[c.data.class], c.data.class]; if (c.data.class == dataClass) on.add(c.id); }
+    for (const k of drawn) if (LINE_COLOR[k.class] && (!dataClass || k.class == dataClass)) lit.set(k.id, LINE_COLOR[k.class]);
+  } else if (view == 'cost') { for (const c of D.components) if (c.cost) tags[c.id] = [c.cost.model, c.cost.type]; }
+  else if (view == 'risks') {
+    filter = true;
+    /* The highest severity is written last, so it wins. */
+    for (const level of ['low', 'medium', 'high']) for (const r of risks) if (r.severity == level) for (const i of r.components || []) { on.add(i); tags[i] = [L['risk_' + level], level, 1]; }
+  }
+  if (routeOnMap) { filter = true; for (const n of trail().ns) { const s = steps[nodes[n].step]; if (s.component) on.add(s.component); (s.connections || []).forEach(light); } }
+  if (comp && view != 'story') {
+    lit.clear();
+    for (const k of drawn) if (k.from == comp || k.to == comp) { lit.set(k.id, 'accent'); if (view == 'overview') on.add(k.from).add(k.to); }
+    if (view == 'overview') { filter = true; on.add(comp); }
+  }
+  if (link) { lit.clear(); lit.set(link, 'accent'); if (view == 'overview') { filter = true; on.clear(); on.add(links[link].from).add(links[link].to); } }
+  const busy = filter || lit.size > 0, moving = view == 'story' || comp || link || routeOnMap;
+  stage.querySelectorAll('.card').forEach(e => {
+    const i = e.dataset.comp, t = tags[i], em = e.querySelector('em');
+    e.classList.toggle('dim', filter && !on.has(i)); e.classList.toggle('chosen', i == comp || !!s?.components?.includes(i));
+    em.className = t ? 'tag' + (t[2] ? ' solid' : '') : ''; em.style.cssText = t ? `--m:var(--${t[1]})` : ''; em.textContent = t ? t[0] : '';
+  });
+  stage.querySelectorAll('.line').forEach(e => {
+    const color = lit.get(e.dataset.link);
+    e.classList.toggle('on', !!color); e.classList.toggle('run', !!color && !!moving); e.classList.toggle('dim', !color && busy);
+    e.style.setProperty('--s', color ? `var(--${color})` : ''); e.style.markerEnd = `url(#tip-${color || 'wire'})`;
+  });
+  stage.querySelectorAll('.nr-dot').forEach(e => { e.classList.toggle('dim', busy && !lit.has(e.dataset.link)); e.style.display = routeOnMap || moving && lit.has(e.dataset.link) ? 'none' : ''; });
+  const out = [];
+  if (moving) {
+    const all = taken.splice(0); taken.push(...all.filter(o => !lit.has(o.id)));
+    for (const i of lit.keys()) {
+      const k = links[i];
+      if (!k.points?.length) continue;
+      const w = k.what.length * 7.9 + 22, q = findSpot(k.points, w, 28, k.id, on);
+      taken.push({...q, w, h: 28});
+      out.push(`<g class="label" transform="translate(${q.x} ${q.y})"><rect x="${-w / 2}" y="-14" width="${w}" height="28" rx="14"/><text y="5">${esc(k.what)}</text></g>`);
+    }
+    taken.length = 0; taken.push(...all);
+  }
+  $('#labels').innerHTML = out.join('');
+}
+
+/* ---------- side panel ---------- */
+const row = (title, text, before, attr) => { const t = attr ? 'button' : 'div'; return `<${t} class="row" ${attr || ''}>${before || ''}<b>${title}</b>${text ? `<span>${text}</span>` : ''}</${t}>`; };
+const level = (text, color) => `<em class="level" style="--m:var(--${color})">${esc(text)}</em>`;
+const list = o => `<dl>${Object.entries(o).filter(([, v]) => v).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+const part = (title, content) => content ? `<h3>${esc(title)}</h3>${content}` : '';
+const costRows = cs => cs.map(c => row(esc(c.name), esc(c.cost.note), '', `data-go="${esc(c.id)}"`)).join('');
+const decider = s => s.decides && L['by_' + s.decides];
+
+function routePanel() {
+  const {ns} = trail(), s = node && steps[nodes[node].step];
+  const passed = ns.filter(i => !nodes[i].reference).map((i, n) => {
+    const s = steps[nodes[i].step], info = s.kind == 'question' ? [decider(s)] : [s.connector, identityOf(s)];
+    return row(esc(s.title), info.filter(Boolean).map(esc).join('<br>'), `<span class="step-dot">${n + 1}</span>`, `data-node="${esc(i)}"`);
+  }).join('');
+  const buttons = view == 'routes' ? `<button class="big" data-map="1">${esc(L.showOnMap)}</button><button class="big second" data-tree="all">${esc(L.allRoutes)}</button>` : `<button class="big" data-tree="back">${esc(L.backToRoutes)}</button>`;
+  if (question != null) return `<p class="sub">${esc(L.exampleQuestion)}</p><h2>${esc(questions[question].question)}</h2>${passed}${buttons}`;
+  if (s) {
+    const c = comps[s.component], next = routes.lines.filter(l => l.from == node);
+    return (c ? `<div class="with-icon">${image(c)}<h2>${esc(s.title)}</h2></div>` : `<h2>${esc(s.title)}</h2>`) + `<p>${esc(s.text)}</p>`
+      + list({[L.decides]: decider(s), [L.basedOn]: s.basedOn, [L.uses]: s.connector, [L.action]: s.action, [L.identity]: identityOf(s), [L.component]: c?.name})
+      + part(L.whatNext, next.map(l => row(esc(l.when || L.always), esc(steps[l.target].title), '', `data-node="${esc(l.to)}"`)).join(''))
+      + (ns.length > 1 ? part(L.howHere, passed) : '') + buttons;
+  }
+  return `<h2>${esc(L.routesTitle)}</h2><p>${esc(routes.description)}</p><p class="sub">${esc(L.routesHint)}</p>`
+    + part(L.whoDecides, Object.keys(DECIDER_COLOR).filter(w => routes.steps.some(s => s.decides == w)).map(w => row(`<span class="dot" style="--m:var(--${DECIDER_COLOR[w]})"></span>${esc(L['by_' + w])}`, esc(L['byText_' + w]))).join(''));
+}
+function linkPanel() {
+  const k = links[link];
+  return `<h2>${esc(k.what)}</h2><p class="sub">${esc(L.connection)}</p>` + list({[L.from]: comps[k.from].name, [L.to]: comps[k.to].name, [L.identity]: k.identity, [L.protocol]: k.protocol, [L.data]: L[k.class || 'unknown']})
+    + part(L.components, [k.from, k.to].map(i => row(esc(comps[i].name), esc(comps[i].short), '', `data-go="${esc(i)}"`)).join(''));
+}
+function compPanel() {
+  const c = comps[comp], own = D.connections.filter(k => k.from == comp || k.to == comp), hits = risks.filter(r => r.components?.includes(comp));
+  return `<div class="with-icon">${image(c)}<div><h2>${esc(c.name)}</h2><div class="sub">${esc([zones[c.zone].name, L[c.status]].filter(Boolean).join(', '))}</div></div></div><p>${esc(c.what)}</p>`
+    + part(L.where, c.where && list(c.where))
+    + part(L.whoMay, (c.permissions || []).map(p => row(esc(roles[p.role].name), esc(p.via), level(L[p.level], p.level))).join(''))
+    + part(L.data, hasData(c) && list({[L.kind]: c.data.kind, [L.sensitivity]: L[c.data.class], [L.storage]: c.data.region, [L.retention]: c.data.retention}))
+    + part(L.cost, c.cost && list({[L.model]: c.cost.model, [L.note]: c.cost.note}))
+    + part(L.security, c.security?.length && `<ul>${c.security.map(b => `<li>${esc(b)}</li>`).join('')}</ul>`)
+    + part(L.risks, hits.map(r => row(esc(r.title), esc(r.mitigation), level(L[r.severity], r.severity))).join(''))
+    + part(L.connections, own.map(k => row(esc(k.what), esc(k.from == comp ? `${L.toLower} ${comps[k.to].name}` : `${L.fromLower} ${comps[k.from].name}`) + (k.identity ? `<br>${esc(k.identity)}` : ''), '', `data-link="${esc(k.id)}"`)).join(''))
+    + part(L.inRoutes, (routes?.steps || []).filter(s => s.component == comp).map(s => row(esc(s.title), esc(decider(s) || s.connector), '', `data-node="${esc(s.id)}"`)).join(''))
+    + part(L.perEnvironment, c.perEnvironment && envs.length && list(Object.fromEntries(envs.map(e => [e.name, c.perEnvironment[e.id]]))))
+    + part(L.ownership, (c.owner || c.source) && list({[L.owner]: c.owner, [L.source]: c.source}));
+}
+const PANELS = {
+  permissions() {
+    const r = roles[role], l = D.components.map(c => [c, (c.permissions || []).find(p => p.role == role)]).filter(x => x[1]);
+    return `<h2>${esc(r.name)}</h2><p>${esc(r.description)}</p>${list({[L.group]: r.group})}` + part(L.accessTo.replace('{n}', l.length), l.map(([c, p]) => row(esc(c.name), esc(p.via), level(L[p.level], p.level), `data-go="${esc(c.id)}"`)).join(''));
+  },
+  risks: () => `<h2>${esc(L.risksTitle)}</h2><p class="sub">${esc(L.risksHint)}</p>` + risks.map((r, i) => row(esc(r.title), `${esc(r.mitigation)}<br>${esc([r.owner, L[r.status || 'open']].filter(Boolean).join(', '))}`, level(L[r.severity], r.severity), `data-risk="${i}"`)).join(''),
+  data: () => `<h2>${esc(L.dataTitle)}</h2><p class="sub">${esc(L.dataHint)}</p>` + D.components.filter(c => hasData(c) && (!dataClass || c.data.class == dataClass)).map(c => row(esc(c.name), esc([c.data.kind, c.data.region, c.data.retention].filter(Boolean).join(' | ')), level(L[c.data.class], c.data.class), `data-go="${esc(c.id)}"`)).join(''),
+  cost: () => `<h2>${esc(L.costTitle)}</h2><p class="sub">${esc(L.costHint)}</p>` + ['usage', 'fixed', 'included'].map(t => part(L[t], costRows(D.components.filter(c => c.cost?.type == t)))).join(''),
+  overview: () => `<h2>${esc(L.atAGlance.replace('{title}', () => D.title))}</h2><p>${esc(D.summary)}</p><div class="counts">${[[D.components.length, L.nComponents], [D.connections.length, L.nConnections], [risks.filter(r => r.status != 'covered').length, L.nRisks]].map(([n, t]) => `<div><b>${n}</b>${esc(t)}</div>`).join('')}</div><p class="sub">${esc(L.clickHint)}${story.length ? ' ' + esc(L.numbersHint) : ''}</p>`
+    + part(L.decisions, (D.decisions || []).map(b => row(esc(b.decision), esc(b.why))).join(''))
+};
+function showPanel() {
+  $('#panel').scrollTop = 0;
+  $('#panel').innerHTML = view == 'routes' || routeOnMap && !comp && !link ? routePanel() : link ? linkPanel() : comp ? compPanel() : (PANELS[view] || PANELS.overview)();
+}
+
+/* ---------- buttons above the map ---------- */
+function showOptions() {
+  const pick = (attr, value, on, text, color) => `<button data-${attr}="${esc(value)}" aria-pressed="${on}">${color ? `<span class="dot" style="--m:var(--${color})"></span>` : ''}${esc(text)}</button>`;
+  const legend = keys => `<div class="legend">${keys.map(k => `<span><span class="dot" style="--m:var(--${k})"></span>${esc(L[k])}</span>`).join('')}</div>`;
+  $('#options').innerHTML = view == 'routes' ? questions.map((q, i) => pick('question', i, i == question, q.question)).join('')
+    : view == 'permissions' ? D.roles.map(r => pick('role', r.id, r.id == role, r.name)).join('')
+    : view == 'data' ? [...new Set(D.components.filter(hasData).map(c => c.data.class))].map(c => pick('class', c, c == dataClass, L[c], c)).join('')
+    : view == 'cost' ? legend(['usage', 'fixed', 'included']) : view == 'risks' ? legend(['high', 'medium', 'low']) : '';
+}
+
+/* ---------- environments and documentation ---------- */
+const pill = (text, color) => `<span class="pill" style="--m:var(--${color})">${esc(text)}</span>`;
+const bold = (text, under) => `<b>${esc(text)}</b>${under ? `<br><span class="sub">${esc(under)}</span>` : ''}`;
+const table = (head, rows, cls = '') => `<table class="${cls}"><thead><tr>${head.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const envSheet = () => {
+  const differs = D.components.filter(c => c.perEnvironment);
+  return `<div class="environments" style="--n:${envs.length}">${envs.map(e => `<section><h3>${esc(e.name)}</h3><p>${esc(e.purpose)}</p>${list({[L.type]: e.type, [L.access]: e.access})}${e.gate ? `<div class="gate"><b>${esc(L.gate)}</b><br>${esc(e.gate)}</div>` : ''}</section>`).join('')}</div>`
+    + (differs.length ? `<div class="doc">${table([L.component, ...envs.map(e => e.name)], differs.map(c => [bold(c.name), ...envs.map(e => esc(c.perEnvironment[e.id]))]))}</div>` : '');
+};
+const documentation = () => {
+  const block = (title, content) => `<section class="doc"><h3>${esc(title)}</h3>${content}</section>`, has = v => VIEWS.includes(v), owned = D.components.some(c => c.owner);
+  let h = `<h2>${esc(L.documentation)}</h2><p>${esc(D.summary)}</p>`;
+  h += block(L.components, table([L.component, L.place, L.whatItDoes, ...(owned ? [L.owner] : []), L.status], D.components.map(c => [bold(c.name, c.short), esc(zones[c.zone].name), esc(c.what), ...(owned ? [esc(c.owner)] : []), esc(L[c.status])])));
+  if (routes) {
+    h += block(L.routesTitle, `<p>${esc(routes.description)}</p>` + (questions.length ? table([L.exampleQuestion, L.route, L.uses], questions.map(q => [bold(q.question), q.route.map(i => esc(steps[i].title)).join(' → '), [...new Set(q.route.map(i => steps[i].connector).filter(Boolean))].map(esc).join('<br>')])) : ''));
+    h += block(L.stepsTitle, table([L.step, L.explanation, L.uses, L.identity, L.after], routes.steps.map(s => [bold(s.title, decider(s)), esc(s.text), esc(s.connector) + (s.action ? `<br><span class="sub">${esc(s.action)}</span>` : ''), esc(s.kind == 'action' || s.connector ? identityOf(s) : ''), (s.next || []).map(o => `${o.when ? esc(o.when) + ': ' : ''}${esc(steps[o.step].title)}`).join('<br>')])));
+  }
+  if (has('permissions')) {
+    h += block(L.permissions, table([L.component, ...D.roles.map(r => r.name)], D.components.filter(c => c.permissions?.length).map(c => [bold(c.name), ...D.roles.map(r => { const p = c.permissions.find(p => p.role == r.id); return p ? pill(L[p.level], p.level) : `<span class="sub">${esc(L.noAccess)}</span>`; })]), 'matrix'));
+    h += block(L.rolesTitle, table([L.role, L.group, L.explanation], D.roles.map(r => [bold(r.name), esc(r.group), esc(r.description)])));
+  }
+  if (D.connections.length) h += block(L.connections, table([L.from, L.to, L.what, L.identity, L.data], D.connections.map(k => [esc(comps[k.from].name), esc(comps[k.to].name), esc(k.what) + (k.protocol ? `<br><span class="sub">${esc(k.protocol)}</span>` : ''), esc(k.identity), pill(L[k.class || 'unknown'], k.class || 'none')])));
+  if (has('data')) h += block(L.data, table([L.component, L.kind, L.sensitivity, L.storage, L.retention], D.components.filter(hasData).map(c => [bold(c.name), esc(c.data.kind), pill(L[c.data.class], c.data.class), esc(c.data.region), esc(c.data.retention)])));
+  if (has('cost')) h += block(L.cost, table([L.component, L.model, L.note], D.components.filter(c => c.cost).map(c => [bold(c.name), esc(c.cost.model), esc(c.cost.note)])));
+  if (has('environments')) h += block(L.environments, envSheet());
+  if (has('risks')) h += block(L.risks, table([L.risk, L.severity, L.mitigation, L.owner, L.status], risks.map(r => [bold(r.title), pill(L[r.severity], r.severity), esc(r.mitigation), esc(r.owner), esc(L[r.status || 'open'])])));
+  if (D.decisions?.length) h += block(L.decisions, table([L.decision, L.why], D.decisions.map(x => [bold(x.decision), esc(x.why)])));
+  return h;
+};
+
+/* ---------- navigation ---------- */
+function showStep(smooth = true) {
+  const s = story[step];
+  paint();
+  $('#step-nr').innerHTML = `${step + 1}<small> / ${story.length}</small>`; $('#step-title').textContent = s.title; $('#step-text').textContent = s.text;
+  $('#back').disabled = !step; $('#next').textContent = step == story.length - 1 ? L.again : L.next;
+  frameComps([...new Set([...(s.components || []), ...(s.connections || []).flatMap(i => [links[i].from, links[i].to])])], smooth);
+}
+const refresh = () => { showOptions(); paint(); showPanel(); };
+function go(v, {keep, onMap, smooth = true} = {}) {
+  view = v; link = null; routeOnMap = !!onMap;
+  if (!keep) comp = null;
+  if (v != 'routes' && !routeOnMap) question = node = null;
+  const paper = v == 'environments' || v == 'documentation';
+  body.classList.toggle('routes', v == 'routes'); body.classList.toggle('paper', paper); body.classList.toggle('story', v == 'story');
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.view == v));
+  if (paper) { $('#sheet').innerHTML = v == 'environments' ? `<h2>${esc(L.environmentsTitle)}</h2><p>${esc(L.environmentsHint)}</p>${envSheet()}` : documentation(); $('#sheet').scrollTop = 0; return; }
+  refresh();
+  if (v == 'story') showStep(smooth); else if (v == 'routes' && (question != null || node)) frameTrail(); else frameAll(smooth);
+}
+const pickNode = i => { const n = nodes[i]; if (!n) return; question = null; node = n.reference ? n.step : i; if (view != 'routes') return go('routes'); refresh(); };
+const pickQuestion = i => { node = null; question = i; refresh(); frameTrail(); };
+const pickComp = i => { comp = i; link = null; if (body.classList.contains('paper') || view == 'story' || view == 'routes') go('overview', {keep: true}); paint(); showPanel(); };
+const turn = d => { step = (step + d + story.length) % story.length; showStep(); };
+const zoomBy = (f, cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2, smooth) => { const s = Math.min(3, Math.max(.2, cam.s * f)); cam.x = cx - (cx - cam.x) * s / cam.s; cam.y = cy - (cy - cam.y) * s / cam.s; cam.s = s; move(smooth); };
+const setTheme = t => { root.dataset.theme = t; $('#theme').textContent = t == 'dark' ? L.light : L.dark; };
+
+$('#tabs').onclick = e => { const b = e.target.closest('[data-view]'); if (b) { if (b.dataset.view == 'story') step = 0; go(b.dataset.view); } };
+$('#options').onclick = e => {
+  const b = e.target.closest('button')?.dataset;
+  if (!b) return;
+  if (b.question) return pickQuestion(question == +b.question ? null : +b.question);
+  if (b.role) role = b.role;
+  if (b.class) dataClass = dataClass == b.class ? null : b.class;
+  comp = link = null; refresh();
+};
+$('#panel').onclick = e => {
+  const b = e.target.closest('button')?.dataset;
+  if (!b) return;
+  if (b.node) pickNode(b.node);
+  else if (b.map) go('overview', {onMap: true});
+  else if (b.tree) { if (b.tree == 'all') question = node = null; go('routes'); }
+  else if (b.go) pickComp(b.go);
+  else if (b.link) { link = b.link; paint(); showPanel(); }
+  else if (b.risk) frameComps(risks[b.risk].components || []);
+};
+$('#back').onclick = () => turn(-1); $('#next').onclick = () => turn(1);
+$('#fit').onclick = () => frameAll(); $('#in').onclick = () => zoomBy(1.25, undefined, undefined, true); $('#out').onclick = () => zoomBy(.8, undefined, undefined, true);
+$('#theme').onclick = () => setTheme(root.dataset.theme == 'dark' ? 'light' : 'dark');
+$('#print').onclick = () => print();
+$('#present').onclick = () => {
+  const on = body.classList.toggle('presenting'); $('#present').textContent = on ? L.stop : L.present;
+  if (on) { root.requestFullscreen?.().catch(() => {}); if (story.length) { step = 0; go('story'); } } else if (document.fullscreenElement) document.exitFullscreen();
+};
+document.onfullscreenchange = () => { if (!document.fullscreenElement && body.classList.contains('presenting')) { body.classList.remove('presenting'); $('#present').textContent = L.present; } };
+$('#search').oninput = e => {
+  const q = e.target.value.trim().toLowerCase();
+  if (q.length < 2) return;
+  const c = D.components.find(c => c.name.toLowerCase() == q) || D.components.find(c => `${c.name} ${c.short || ''}`.toLowerCase().includes(q));
+  if (c) pickComp(c.id);
+};
+
+/* Mouse, touch and trackpad */
+const fingers = new Map; let travelled = 0, spread = 0;
+canvas.onpointerdown = e => { if (e.target.closest('#zoom,#options')) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); travelled = spread = 0; };
+canvas.onpointermove = e => {
+  const o = fingers.get(e.pointerId);
+  if (!o) return;
+  const dx = e.clientX - o[0], dy = e.clientY - o[1];
+  travelled += Math.abs(dx) + Math.abs(dy); fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size == 2) {
+    const [a, b] = [...fingers.values()], now = Math.hypot(a[0] - b[0], a[1] - b[1]), d = canvas.getBoundingClientRect();
+    if (spread) zoomBy(now / spread, (a[0] + b[0]) / 2 - d.left, (a[1] + b[1]) / 2 - d.top);
+    spread = now; return;
+  }
+  if (travelled > 5) { canvas.classList.add('drag'); cam.x += dx; cam.y += dy; move(); }
+};
+window.onpointerup = window.onpointercancel = e => { fingers.delete(e.pointerId); spread = 0; canvas.classList.remove('drag'); };
+canvas.onclick = e => {
+  if (travelled > 5 || !e.target.isConnected || e.target.closest('#zoom,#options')) return;
+  const n = e.target.closest('[data-node]'), c = e.target.closest('[data-comp]'), k = e.target.closest('.hit');
+  if (n) return pickNode(n.dataset.node);
+  if (view == 'routes') { if (question != null || node) { question = node = null; refresh(); } return; }
+  if (c) return pickComp(c.dataset.comp);
+  if (view == 'story') return;
+  if (k) { comp = null; link = k.dataset.link; paint(); showPanel(); }
+  else if (comp || link || routeOnMap) { comp = link = null; routeOnMap = false; paint(); showPanel(); }
+};
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const d = canvas.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) >= 60 && !e.deltaX) zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .006), e.clientX - d.left, e.clientY - d.top);
+  else { cam.x -= e.deltaX; cam.y -= e.deltaY; move(); }
+}, {passive: false});
+document.onkeydown = e => {
+  if (e.target.matches('input')) return;
+  const d = ['ArrowRight', 'PageDown'].includes(e.key) ? 1 : ['ArrowLeft', 'PageUp'].includes(e.key) ? -1 : 0;
+  if (d && view == 'story') { e.preventDefault(); if (d > 0 || step) turn(d); }
+  else if (d && view == 'routes' && questions.length) { e.preventDefault(); pickQuestion(question == null ? (d > 0 ? 0 : questions.length - 1) : (question + d + questions.length) % questions.length); }
+  else if (e.key == 'Escape' && view != 'story' && !body.classList.contains('paper')) { comp = link = question = node = null; routeOnMap = false; refresh(); frameAll(); }
+};
+let lastSize = 0;
+new ResizeObserver(() => {
+  const s = canvas.clientWidth + canvas.clientHeight;
+  if (!s || s == lastSize) return;
+  lastSize = s; view == 'story' ? showStep(false) : view == 'routes' && (question != null || node) ? frameTrail() : frameAll(false);
+}).observe(canvas);
+
+/* Printing: first the map on one page, then the routes, then the documentation. */
+let before;
+window.onbeforeprint = () => {
+  before = [root.dataset.theme, view]; setTheme('light');
+  comp = link = question = node = null; routeOnMap = false;
+  if (routes) paintTree();
+  body.classList.remove('routes'); view = 'overview'; $('#options').innerHTML = ''; paint();
+  const mm = 96 / 25.4, w = 275 * mm, h = 158 * mm;
+  $('#sheet').innerHTML = documentation();
+  if (routes) {
+    const m = routes.size, f = Math.min(1, (w - 10) / m.w, 150 * mm / (m.h + 20)), e = document.createElement('section'), copy = tree.cloneNode(true);
+    e.className = 'doc'; e.innerHTML = `<h3>${esc(L.routesTitle)}</h3><div class="tree-print" style="height:${(m.h + 20) * f}px"></div>`;
+    copy.style.cssText = `display:block;position:absolute;left:0;top:18px;width:${m.w}px;height:${m.h}px;transform:none;zoom:${f}`;
+    e.lastChild.append(copy); $('#sheet').prepend(e);
+  }
+  cam.s = Math.min((w - 10) / size.w, (h - 20) / size.h); cam.x = (w - size.w * cam.s) / 2; cam.y = 14; move();
+};
+window.onafterprint = () => { setTheme(before[0]); go(before[1]); };
+
+/* ---------- start, with options from the address ---------- */
+setTheme(hash.get('theme') == 'dark' ? 'dark' : 'light');
+if (hash.has('plate')) body.classList.add('plate');
+if (roles[hash.get('role')]) role = hash.get('role');
+step = Math.min(story.length - 1, Math.max(0, (+hash.get('step') || 1) - 1));
+go(VIEWS.includes(hash.get('view')) ? hash.get('view') : 'overview', {smooth: false});
+if (comps[hash.get('select')]) pickComp(hash.get('select'));
+
+}
+</script>
+</body>
+</html>

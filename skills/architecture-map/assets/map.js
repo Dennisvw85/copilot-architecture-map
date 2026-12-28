@@ -228,7 +228,7 @@ function routePanel() {
 }
 function linkPanel() {
   const k = links[link];
-  return `<h2>${esc(k.what)}</h2><p class="sub">${esc(L.connection)}</p>` + list({[L.from]: comps[k.from].name, [L.to]: comps[k.to].name, [L.identity]: k.identity, [L.protocol]: k.protocol, [L.data]: L[k.class || 'none']})
+  return `<h2>${esc(k.what)}</h2><p class="sub">${esc(L.connection)}</p>` + list({[L.from]: comps[k.from].name, [L.to]: comps[k.to].name, [L.identity]: k.identity, [L.protocol]: k.protocol, [L.data]: L[k.class || 'unknown']})
     + part(L.components, [k.from, k.to].map(i => row(esc(comps[i].name), esc(comps[i].short), '', `data-go="${esc(i)}"`)).join(''));
 }
 function compPanel() {
@@ -292,7 +292,7 @@ const documentation = () => {
     h += block(L.permissions, table([L.component, ...D.roles.map(r => r.name)], D.components.filter(c => c.permissions?.length).map(c => [bold(c.name), ...D.roles.map(r => { const p = c.permissions.find(p => p.role == r.id); return p ? pill(L[p.level], p.level) : `<span class="sub">${esc(L.noAccess)}</span>`; })]), 'matrix'));
     h += block(L.rolesTitle, table([L.role, L.group, L.explanation], D.roles.map(r => [bold(r.name), esc(r.group), esc(r.description)])));
   }
-  if (D.connections.length) h += block(L.connections, table([L.from, L.to, L.what, L.identity, L.data], D.connections.map(k => [esc(comps[k.from].name), esc(comps[k.to].name), esc(k.what) + (k.protocol ? `<br><span class="sub">${esc(k.protocol)}</span>` : ''), esc(k.identity), pill(L[k.class || 'none'], k.class || 'none')])));
+  if (D.connections.length) h += block(L.connections, table([L.from, L.to, L.what, L.identity, L.data], D.connections.map(k => [esc(comps[k.from].name), esc(comps[k.to].name), esc(k.what) + (k.protocol ? `<br><span class="sub">${esc(k.protocol)}</span>` : ''), esc(k.identity), pill(L[k.class || 'unknown'], k.class || 'none')])));
   if (has('data')) h += block(L.data, table([L.component, L.kind, L.sensitivity, L.storage, L.retention], D.components.filter(hasData).map(c => [bold(c.name), esc(c.data.kind), pill(L[c.data.class], c.data.class), esc(c.data.region), esc(c.data.retention)])));
   if (has('cost')) h += block(L.cost, table([L.component, L.model, L.note], D.components.filter(c => c.cost).map(c => [bold(c.name), esc(c.cost.model), esc(c.cost.note)])));
   if (has('environments')) h += block(L.environments, envSheet());
