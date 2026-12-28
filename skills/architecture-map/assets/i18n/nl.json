@@ -1,0 +1,20 @@
+{
+ "overview": "Overzicht", "story": "Volg de vraag", "routes": "Routes", "permissions": "Rechten", "data": "Data", "cost": "Kosten", "risks": "Risico's", "environments": "Omgevingen", "documentation": "Documentatie",
+ "architecture": "Architectuur", "exampleNote": "Voorbeeld met verzonnen gegevens",
+ "search": "Zoek een onderdeel", "light": "Licht", "dark": "Donker", "print": "Afdrukken", "present": "Presenteren", "stop": "Stoppen", "zoomIn": "Inzoomen", "zoomOut": "Uitzoomen", "fit": "Alles in beeld", "previous": "Vorige", "next": "Volgende", "again": "Opnieuw",
+ "use": "Gebruiken", "read": "Lezen", "edit": "Bewerken", "manage": "Beheren", "noAccess": "geen",
+ "none": "Geen gegevens", "public": "Openbaar", "internal": "Intern", "confidential": "Vertrouwelijk", "sensitive": "Bijzonder of gevoelig",
+ "high": "Hoog", "medium": "Midden", "low": "Laag", "risk_high": "Risico hoog", "risk_medium": "Risico midden", "risk_low": "Risico laag",
+ "open": "Open", "partly": "Deels afgedekt", "covered": "Afgedekt",
+ "existing": "Bestaand", "new": "Nieuw", "changing": "Wijzigt", "unconfirmed": "Onbevestigd",
+ "usage": "Verbruik, verschilt per maand", "fixed": "Vast bedrag of licentie", "included": "Al aanwezig of zonder kosten",
+ "by_agent": "Agent kiest zelf", "by_rule": "Vaste regel", "by_user": "Gebruiker bepaalt", "by_human": "Mens beslist",
+ "byText_agent": "Kiest op basis van de instructies en beschrijvingen. Dat is niet elke keer precies gelijk, dus testen is nodig.", "byText_rule": "Een vaste voorwaarde. Gaat elke keer hetzelfde.", "byText_user": "Hangt af van wat de gebruiker vertelt.", "byText_human": "Een mens keurt goed of af.",
+ "routesTitle": "Welke vraag, welke route", "routesHint": "Klik op een voorbeeldvraag boven de plaat, of op een stap.", "whoDecides": "Wie beslist bij een keuze", "exampleQuestion": "Voorbeeldvraag", "showOnMap": "Toon op de kaart", "allRoutes": "Alle routes", "backToRoutes": "Terug naar de routes", "continueAt": "Verder bij:", "decides": "Wie beslist", "basedOn": "Stuurt op", "uses": "Gebruikt", "action": "Actie", "component": "Onderdeel", "whatNext": "Wat er daarna gebeurt", "always": "Altijd", "howHere": "Zo kom je hier", "inRoutes": "In de routes",
+ "connection": "Koppeling", "connections": "Koppelingen", "components": "Onderdelen", "from": "Van", "to": "Naar", "toLower": "naar", "fromLower": "van", "identity": "Identiteit", "protocol": "Techniek", "what": "Wat",
+ "where": "Waar het staat", "whoMay": "Wie mag wat", "kind": "Soort", "sensitivity": "Gevoeligheid", "storage": "Opslag", "retention": "Bewaartermijn", "model": "Model", "note": "Uitleg", "security": "Beveiliging", "perEnvironment": "Per omgeving", "ownership": "Beheer", "owner": "Eigenaar", "source": "Bron",
+ "group": "Groep", "accessTo": "Toegang tot {n} onderdelen", "risksTitle": "Risico's en maatregelen", "risksHint": "Klik op een risico om te zien waar het speelt.", "dataTitle": "Waar staan de gegevens", "dataHint": "Per onderdeel: welke gegevens, waar en hoe lang.", "costTitle": "Waar betaal je voor", "costHint": "Verbruik kan per maand verschillen. De rest is vast of al aanwezig.",
+ "atAGlance": "{title} in één beeld", "nComponents": "onderdelen", "nConnections": "koppelingen", "nRisks": "open risico's", "clickHint": "Klik op een onderdeel of lijn voor de details.", "numbersHint": "De nummers horen bij Volg de vraag.", "decisions": "Belangrijkste keuzes",
+ "type": "Type", "access": "Toegang", "gate": "Voor de uitrol hierheen", "environmentsTitle": "Van ontwikkelen naar gebruiken", "environmentsHint": "Bouwen gebeurt in de eerste omgeving. De andere omgevingen krijgen wijzigingen alleen via een uitrol.",
+ "place": "Plek", "whatItDoes": "Wat het doet", "status": "Status", "route": "Route", "stepsTitle": "Stappen en keuzes", "step": "Stap", "explanation": "Uitleg", "after": "Daarna", "rolesTitle": "Rollen en groepen", "role": "Rol", "risk": "Risico", "severity": "Ernst", "mitigation": "Maatregel", "decision": "Keuze", "why": "Waarom"
+}

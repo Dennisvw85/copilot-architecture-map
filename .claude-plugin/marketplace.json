@@ -1,0 +1,8 @@
+{
+  "name": "copilot-architecture-map",
+  "owner": { "name": "Dennis van Waas" },
+  "description": "Clickable architecture maps of Microsoft solutions.",
+  "plugins": [
+    { "name": "copilot-architecture-map", "source": "./", "description": "Clickable architecture maps of Copilot Studio, Power Platform, Foundry and Azure solutions from one JSON file." }
+  ]
+}

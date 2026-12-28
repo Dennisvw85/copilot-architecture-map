@@ -1,0 +1,237 @@
+{
+ "title": "Vraagbaak IT",
+ "customer": "Voorbeeld BV",
+ "version": "Ontwerp 0.1",
+ "date": "28 december 2026",
+ "author": "Uw bedrijf",
+ "language": "nl",
+ "example": true,
+ "summary": "Medewerkers stellen hun IT-vraag in Teams. De agent zoekt het antwoord in de handleidingen op SharePoint.",
+ "brand": {
+  "name": "Voorbeeld BV",
+  "accent": "#0f5c8c"
+ },
+ "zones": [
+  {
+   "id": "people",
+   "name": "Mensen",
+   "subtitle": "Voorbeeld BV",
+   "column": 1
+  },
+  {
+   "id": "m365",
+   "name": "Microsoft 365",
+   "subtitle": "Tenant Voorbeeld BV",
+   "column": 2
+  },
+  {
+   "id": "powerplatform",
+   "name": "Power Platform",
+   "subtitle": "Omgeving IT - Prod",
+   "column": 3
+  }
+ ],
+ "roles": [
+  {
+   "id": "medewerker",
+   "name": "Medewerker",
+   "group": "Alle medewerkers",
+   "description": "Stelt vragen."
+  },
+  {
+   "id": "beheerder",
+   "name": "IT-beheerder",
+   "group": "sg-it-beheer",
+   "description": "Beheert de agent en de handleidingen."
+  }
+ ],
+ "components": [
+  {
+   "id": "medewerker",
+   "name": "Medewerker",
+   "short": "Stelt een IT-vraag",
+   "icon": "user",
+   "zone": "people",
+   "row": 1.5,
+   "what": "Iedereen met een account.",
+   "owner": "IT",
+   "source": "Ontwerp"
+  },
+  {
+   "id": "teams",
+   "name": "Microsoft Teams",
+   "short": "Kanaal voor de agent",
+   "icon": "teams",
+   "zone": "m365",
+   "row": 1,
+   "status": "existing",
+   "what": "Hier praat de medewerker met de agent.",
+   "permissions": [
+    {
+     "role": "medewerker",
+     "level": "use",
+     "via": "App-beleid in Teams"
+    },
+    {
+     "role": "beheerder",
+     "level": "manage",
+     "via": "Teams Administrator"
+    }
+   ],
+   "data": {
+    "class": "internal",
+    "kind": "Gesprekken",
+    "region": "EU"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Bestaande licentie",
+    "note": "Onderdeel van Microsoft 365"
+   },
+   "owner": "IT",
+   "source": "Ontwerp"
+  },
+  {
+   "id": "handleidingen",
+   "name": "Handleidingen",
+   "short": "Bibliotheek in SharePoint",
+   "icon": "sharepoint",
+   "zone": "m365",
+   "row": 2,
+   "status": "existing",
+   "what": "De bron voor alle antwoorden.",
+   "permissions": [
+    {
+     "role": "medewerker",
+     "level": "read",
+     "via": "Bezoekers van de site"
+    },
+    {
+     "role": "beheerder",
+     "level": "edit",
+     "via": "Leden van de site"
+    }
+   ],
+   "data": {
+    "class": "internal",
+    "kind": "Handleidingen",
+    "region": "EU"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Bestaande licentie",
+    "note": "Onderdeel van Microsoft 365"
+   },
+   "owner": "IT",
+   "source": "Ontwerp"
+  },
+  {
+   "id": "agent",
+   "name": "Vraagbaak IT",
+   "short": "Agent in Copilot Studio",
+   "icon": "copilot-studio",
+   "zone": "powerplatform",
+   "row": 1.5,
+   "status": "new",
+   "what": "Zoekt het antwoord op en noemt de bron.",
+   "permissions": [
+    {
+     "role": "medewerker",
+     "level": "use",
+     "via": "Gedeeld met alle medewerkers"
+    },
+    {
+     "role": "beheerder",
+     "level": "manage",
+     "via": "System Administrator"
+    }
+   ],
+   "data": {
+    "class": "internal",
+    "kind": "Gespreksverslagen",
+    "region": "EU",
+    "retention": "30 dagen"
+   },
+   "cost": {
+    "type": "usage",
+    "model": "Verbruik",
+    "note": "Copilot Credits"
+   },
+   "owner": "IT",
+   "source": "Ontwerp"
+  }
+ ],
+ "connections": [
+  {
+   "id": "vraag",
+   "from": "medewerker",
+   "to": "teams",
+   "what": "Stelt een vraag",
+   "identity": "Account van de medewerker",
+   "class": "internal"
+  },
+  {
+   "id": "kanaal",
+   "from": "teams",
+   "to": "agent",
+   "what": "Geeft de vraag door",
+   "identity": "Account van de medewerker",
+   "class": "internal"
+  },
+  {
+   "id": "zoek",
+   "from": "agent",
+   "to": "handleidingen",
+   "what": "Zoekt het antwoord",
+   "identity": "Account van de medewerker",
+   "class": "internal"
+  }
+ ],
+ "story": [
+  {
+   "title": "Een vraag in Teams",
+   "text": "De medewerker vraagt hoe de printer werkt.",
+   "connections": [
+    "vraag"
+   ],
+   "components": [
+    "medewerker",
+    "teams"
+   ]
+  },
+  {
+   "title": "De agent neemt over",
+   "text": "De agent weet wie de vraag stelt.",
+   "connections": [
+    "kanaal"
+   ],
+   "components": [
+    "teams",
+    "agent"
+   ]
+  },
+  {
+   "title": "Antwoord met bron",
+   "text": "De agent zoekt in de handleidingen en noemt het document.",
+   "connections": [
+    "zoek"
+   ],
+   "components": [
+    "agent",
+    "handleidingen"
+   ]
+  }
+ ],
+ "risks": [
+  {
+   "title": "Verouderde handleidingen",
+   "severity": "medium",
+   "components": [
+    "handleidingen"
+   ],
+   "mitigation": "IT controleert de bibliotheek elk kwartaal.",
+   "owner": "IT",
+   "status": "open"
+  }
+ ]
+}

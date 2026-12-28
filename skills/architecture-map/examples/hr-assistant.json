@@ -1,0 +1,1608 @@
+{
+ "title": "HR assistant",
+ "customer": "Example Ltd",
+ "version": "Design 1.0",
+ "date": "28 December 2026",
+ "author": "Your company",
+ "language": "en",
+ "example": true,
+ "summary": "Employees ask their HR question in Teams and request leave there too. The agent answers policy questions from SharePoint, arranges leave through a flow and leaves contract questions to a specialised agent in Foundry.",
+ "zones": [
+  {
+   "id": "identity",
+   "name": "Microsoft Entra ID",
+   "subtitle": "Who you are and what you can reach",
+   "position": "top"
+  },
+  {
+   "id": "people",
+   "name": "People",
+   "subtitle": "Example Ltd",
+   "column": 1
+  },
+  {
+   "id": "m365",
+   "name": "Microsoft 365",
+   "subtitle": "Tenant Example Ltd",
+   "column": 2
+  },
+  {
+   "id": "powerplatform",
+   "name": "Power Platform",
+   "subtitle": "Environment HR - Prod",
+   "column": 3
+  },
+  {
+   "id": "foundry",
+   "name": "Microsoft Foundry",
+   "subtitle": "Project hr-contracts",
+   "column": 4
+  },
+  {
+   "id": "azure",
+   "name": "Azure",
+   "subtitle": "Resource group rg-hr-agent-prod",
+   "column": 4
+  },
+  {
+   "id": "external",
+   "name": "Outside Microsoft",
+   "subtitle": "HR system supplier",
+   "column": 5
+  },
+  {
+   "id": "operations",
+   "name": "Operations and security",
+   "subtitle": "For the whole solution",
+   "position": "bottom"
+  }
+ ],
+ "roles": [
+  {
+   "id": "employee",
+   "name": "Employee",
+   "group": "sg-hr-agent-users",
+   "description": "Asks questions and requests leave. Sees only their own data."
+  },
+  {
+   "id": "manager",
+   "name": "Manager",
+   "group": "sg-managers",
+   "description": "Approves or rejects leave for the own team."
+  },
+  {
+   "id": "advisor",
+   "name": "HR advisor",
+   "group": "sg-hr-advisors",
+   "description": "Maintains the content and handles exceptions."
+  },
+  {
+   "id": "maker",
+   "name": "Maker",
+   "group": "sg-pp-makers-hr",
+   "description": "Builds in the development environment. Cannot write in production."
+  },
+  {
+   "id": "admin",
+   "name": "Platform admin",
+   "group": "sg-platform-admins",
+   "description": "Manages environments, releases and Azure. Rights are activated temporarily."
+  }
+ ],
+ "environments": [
+  {
+   "id": "dev",
+   "name": "HR - Dev",
+   "type": "Sandbox",
+   "purpose": "Building and trying out with test data",
+   "access": "sg-pp-makers-hr"
+  },
+  {
+   "id": "test",
+   "name": "HR - Test",
+   "type": "Sandbox",
+   "purpose": "Acceptance test by HR and a group of employees",
+   "access": "sg-hr-agent-testers",
+   "gate": "Maker requests, HR advisor approves"
+  },
+  {
+   "id": "prod",
+   "name": "HR - Prod",
+   "type": "Production",
+   "purpose": "Daily use by all employees",
+   "access": "sg-hr-agent-users",
+   "gate": "HR advisor requests, platform admin approves"
+  }
+ ],
+ "components": [
+  {
+   "id": "employee",
+   "name": "Employee",
+   "short": "Asks an HR question",
+   "icon": "user",
+   "zone": "people",
+   "row": 1,
+   "what": "Everyone with an account at Example Ltd. They use the agent in Teams, on laptop and phone.",
+   "owner": "HR",
+   "source": "Design"
+  },
+  {
+   "id": "manager",
+   "name": "Manager",
+   "short": "Approves leave",
+   "icon": "users",
+   "zone": "people",
+   "row": 2.5,
+   "what": "Receives an approval request by email and decides. The agent never decides on its own.",
+   "owner": "HR",
+   "source": "Design"
+  },
+  {
+   "id": "advisor",
+   "name": "HR advisor",
+   "short": "Handles exceptions",
+   "icon": "maker",
+   "zone": "people",
+   "row": 4,
+   "what": "Keeps the policy documents up to date and picks up questions the agent cannot answer.",
+   "owner": "HR",
+   "source": "Design"
+  },
+  {
+   "id": "teams",
+   "name": "Microsoft Teams",
+   "short": "Channel for the agent",
+   "icon": "teams",
+   "zone": "m365",
+   "row": 1,
+   "what": "The place where employees talk to the agent. An app policy makes the agent visible to the target group only.",
+   "status": "existing",
+   "where": {
+    "Portal": "Teams admin center",
+    "App policy": "HR assistant - employees"
+   },
+   "permissions": [
+    {
+     "role": "employee",
+     "level": "use",
+     "via": "App policy in Teams"
+    },
+    {
+     "role": "manager",
+     "level": "use",
+     "via": "App policy in Teams"
+    },
+    {
+     "role": "advisor",
+     "level": "use",
+     "via": "App policy in Teams"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Teams Administrator"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Conversations with the agent",
+    "region": "EU",
+    "retention": "Follows the customer retention policy"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Existing license",
+    "note": "Part of the Microsoft 365 license"
+   },
+   "security": [
+    "Only available after sign-in",
+    "App assigned to the target group only"
+   ],
+   "owner": "Workplace team",
+   "source": "Design"
+  },
+  {
+   "id": "approval",
+   "name": "Outlook",
+   "short": "Approval request",
+   "icon": "mail",
+   "zone": "m365",
+   "row": 2.5,
+   "what": "The manager receives the leave request by email, with buttons to approve and reject.",
+   "status": "existing",
+   "where": {
+    "Sender": "hr-assistant@example.com"
+   },
+   "permissions": [
+    {
+     "role": "manager",
+     "level": "use",
+     "via": "Own mailbox"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Exchange Administrator"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Name, dates and type of leave",
+    "region": "EU",
+    "retention": "Follows the mail policy"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Existing license",
+    "note": "Part of the Microsoft 365 license"
+   },
+   "security": [
+    "The reason for leave is not in the email"
+   ],
+   "owner": "Workplace team",
+   "source": "Design"
+  },
+  {
+   "id": "sharepoint",
+   "name": "SharePoint HR policy",
+   "short": "Source for policy questions",
+   "icon": "sharepoint",
+   "zone": "m365",
+   "row": 4,
+   "what": "Site with the current HR policy. The agent searches here with the permissions of the employee who asks.",
+   "status": "existing",
+   "where": {
+    "Site": "/sites/hr-policy",
+    "Library": "Current policy"
+   },
+   "permissions": [
+    {
+     "role": "employee",
+     "level": "read",
+     "via": "Site visitors"
+    },
+    {
+     "role": "manager",
+     "level": "read",
+     "via": "Site visitors"
+    },
+    {
+     "role": "advisor",
+     "level": "edit",
+     "via": "Site members"
+    },
+    {
+     "role": "maker",
+     "level": "read",
+     "via": "Site visitors"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "SharePoint Administrator"
+    }
+   ],
+   "data": {
+    "class": "internal",
+    "kind": "Policy documents",
+    "region": "EU",
+    "retention": "Until the policy expires"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Existing license",
+    "note": "Part of the Microsoft 365 license"
+   },
+   "security": [
+    "No links for everyone",
+    "Sensitivity label Internal"
+   ],
+   "owner": "HR",
+   "source": "Design"
+  },
+  {
+   "id": "agent",
+   "name": "HR assistant",
+   "short": "Agent in Copilot Studio",
+   "icon": "copilot-studio",
+   "zone": "powerplatform",
+   "col": 1,
+   "row": 1,
+   "what": "The face of the solution. The agent understands the question and picks the route: look up policy, arrange leave, or call the contract agent. If it does not know, it refers to HR.",
+   "status": "new",
+   "where": {
+    "Environment": "HR - Prod",
+    "Solution": "HRAssistant (managed)"
+   },
+   "permissions": [
+    {
+     "role": "employee",
+     "level": "use",
+     "via": "Shared with sg-hr-agent-users"
+    },
+    {
+     "role": "manager",
+     "level": "use",
+     "via": "Shared with sg-hr-agent-users"
+    },
+    {
+     "role": "advisor",
+     "level": "read",
+     "via": "Conversation reports only"
+    },
+    {
+     "role": "maker",
+     "level": "read",
+     "via": "Editing is only possible in HR - Dev"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "System Administrator in the environment"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Conversation transcripts",
+    "region": "EU",
+    "retention": "30 days"
+   },
+   "cost": {
+    "type": "usage",
+    "model": "Usage",
+    "note": "Copilot Credits, billed through the Azure subscription"
+   },
+   "security": [
+    "Answers only from connected sources",
+    "Sign-in with Entra ID required",
+    "Web search is off"
+   ],
+   "owner": "HR, technical operations by IT",
+   "perEnvironment": {
+    "dev": "Unmanaged, editable",
+    "test": "Managed",
+    "prod": "Managed"
+   },
+   "source": "Design"
+  },
+  {
+   "id": "hrapp",
+   "name": "HR admin app",
+   "short": "Power Apps, model-driven",
+   "icon": "power-apps",
+   "zone": "powerplatform",
+   "col": 1,
+   "row": 4,
+   "what": "HR sees all requests here, and an advisor can handle an exception by hand.",
+   "status": "new",
+   "where": {
+    "Environment": "HR - Prod",
+    "Solution": "HRAssistant (managed)"
+   },
+   "permissions": [
+    {
+     "role": "advisor",
+     "level": "use",
+     "via": "Security role HR advisor"
+    },
+    {
+     "role": "maker",
+     "level": "read",
+     "via": "Editing is only possible in HR - Dev"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "System Administrator in the environment"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Shows data from Dataverse"
+   },
+   "cost": {
+    "type": "fixed",
+    "model": "License per user",
+    "note": "Power Apps Premium for the HR advisors"
+   },
+   "security": [
+    "For HR advisors only"
+   ],
+   "owner": "HR, technical operations by IT",
+   "perEnvironment": {
+    "dev": "Unmanaged, editable",
+    "test": "Managed",
+    "prod": "Managed"
+   },
+   "source": "Design"
+  },
+  {
+   "id": "flow",
+   "name": "Request leave",
+   "short": "Flow in Power Automate",
+   "icon": "power-automate",
+   "zone": "powerplatform",
+   "col": 2,
+   "row": 2,
+   "what": "Checks the balance, asks the manager for approval and only then books the leave in the HR system.",
+   "status": "new",
+   "where": {
+    "Environment": "HR - Prod",
+    "Solution": "HRAssistant (managed)"
+   },
+   "permissions": [
+    {
+     "role": "employee",
+     "level": "use",
+     "via": "Through the agent only"
+    },
+    {
+     "role": "maker",
+     "level": "read",
+     "via": "Editing is only possible in HR - Dev"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "System Administrator in the environment"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Leave requests",
+    "region": "EU",
+    "retention": "28 days of run history"
+   },
+   "cost": {
+    "type": "usage",
+    "model": "Usage",
+    "note": "Counts towards the Copilot Credits of the agent"
+   },
+   "security": [
+    "Runs under its own service account",
+    "Writes only after human approval"
+   ],
+   "owner": "IT",
+   "perEnvironment": {
+    "dev": "Test connection",
+    "test": "Test connection",
+    "prod": "Production connection"
+   },
+   "source": "Design"
+  },
+  {
+   "id": "dataverse",
+   "name": "Dataverse",
+   "short": "Requests and log",
+   "icon": "dataverse",
+   "zone": "powerplatform",
+   "col": 2,
+   "row": 4,
+   "what": "Keeps every request with its status and approver, so you can always see afterwards what happened.",
+   "status": "new",
+   "where": {
+    "Environment": "HR - Prod",
+    "Tables": "Leave request, Log entry"
+   },
+   "permissions": [
+    {
+     "role": "employee",
+     "level": "read",
+     "via": "Own rows only"
+    },
+    {
+     "role": "manager",
+     "level": "read",
+     "via": "Rows of the own team only"
+    },
+    {
+     "role": "advisor",
+     "level": "edit",
+     "via": "Security role HR advisor"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "System Administrator in the environment"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Leave requests and decisions",
+    "region": "EU",
+    "retention": "2 years"
+   },
+   "cost": {
+    "type": "fixed",
+    "model": "Capacity",
+    "note": "Uses the Dataverse storage of the tenant"
+   },
+   "security": [
+    "Permissions per row",
+    "Audit log is on"
+   ],
+   "owner": "HR, technical operations by IT",
+   "perEnvironment": {
+    "dev": "Fictional data",
+    "test": "Fictional data",
+    "prod": "Real data"
+   },
+   "source": "Design"
+  },
+  {
+   "id": "contractagent",
+   "name": "Contract agent",
+   "short": "Agent in Foundry",
+   "icon": "foundry-agent",
+   "zone": "foundry",
+   "col": 1,
+   "row": 1,
+   "what": "Answers questions about employment terms and always points to the passage in the document. It lives in Foundry because searching long documents needs its own settings.",
+   "status": "new",
+   "where": {
+    "Project": "hr-contracts",
+    "Region": "West Europe"
+   },
+   "permissions": [
+    {
+     "role": "maker",
+     "level": "read",
+     "via": "Editing is only possible in the development project"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Azure role on the Foundry project"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Question and passages found",
+    "region": "EU",
+    "retention": "30 days"
+   },
+   "cost": {
+    "type": "usage",
+    "model": "Usage",
+    "note": "Model usage per token"
+   },
+   "security": [
+    "Own identity, no keys",
+    "Source reference required"
+   ],
+   "owner": "IT",
+   "perEnvironment": {
+    "dev": "Project hr-contracts-dev",
+    "test": "Project hr-contracts-test",
+    "prod": "Project hr-contracts"
+   },
+   "source": "Design"
+  },
+  {
+   "id": "model",
+   "name": "Language model",
+   "short": "Model deployment",
+   "icon": "foundry-models",
+   "zone": "foundry",
+   "col": 2,
+   "row": 1,
+   "what": "The model that writes the answers of the contract agent. The version is pinned and only changes after a new round of tests.",
+   "status": "new",
+   "where": {
+    "Project": "hr-contracts",
+    "Processing": "Inside the EU"
+   },
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Azure role on the Foundry project"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Question and passages while answering",
+    "region": "EU"
+   },
+   "cost": {
+    "type": "usage",
+    "model": "Usage",
+    "note": "Per token, with a set maximum per minute"
+   },
+   "security": [
+    "Content filter is on",
+    "Pinned model version"
+   ],
+   "owner": "IT",
+   "source": "Design"
+  },
+  {
+   "id": "apim",
+   "name": "API Management",
+   "short": "Gateway to the HR system",
+   "icon": "api-management",
+   "zone": "azure",
+   "col": 1,
+   "row": 1,
+   "what": "One controlled entrance to the HR system. Limits which actions are allowed and how often.",
+   "status": "existing",
+   "where": {
+    "Resource": "apim-example-prod",
+    "Region": "West Europe"
+   },
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "API Management Service Contributor"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Requests in transit",
+    "region": "EU",
+    "retention": "Does not store content"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Existing service",
+    "note": "Fixed monthly price, already in use"
+   },
+   "security": [
+    "Only three allowed actions",
+    "Limit on the number of requests"
+   ],
+   "owner": "IT",
+   "perEnvironment": {
+    "dev": "Test version of the API",
+    "test": "Test version of the API",
+    "prod": "Production version of the API"
+   },
+   "source": "Design"
+  },
+  {
+   "id": "keyvault",
+   "name": "Key Vault",
+   "short": "Key of the HR system",
+   "icon": "key-vault",
+   "zone": "azure",
+   "col": 1,
+   "row": 2,
+   "what": "Keeps the only key in this solution. Nobody needs to know or copy that key.",
+   "status": "new",
+   "where": {
+    "Resource": "kv-hr-agent-prod",
+    "Region": "West Europe"
+   },
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Key Vault Administrator, temporary"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Key of the supplier",
+    "region": "EU"
+   },
+   "cost": {
+    "type": "usage",
+    "model": "Usage",
+    "note": "Small amount per operation"
+   },
+   "security": [
+    "Key is replaced every six months",
+    "Every access is logged"
+   ],
+   "owner": "IT",
+   "perEnvironment": {
+    "dev": "Own vault with a test key",
+    "test": "Own vault with a test key",
+    "prod": "Own vault"
+   },
+   "source": "Design"
+  },
+  {
+   "id": "search",
+   "name": "Azure AI Search",
+   "short": "Index of contract texts",
+   "icon": "ai-search",
+   "zone": "azure",
+   "col": 2,
+   "row": 1,
+   "what": "Searches the model contracts and the labour agreement by meaning, not only by exact words.",
+   "status": "new",
+   "where": {
+    "Resource": "srch-hr-agent-prod",
+    "Region": "West Europe"
+   },
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Search Service Contributor"
+    }
+   ],
+   "data": {
+    "class": "internal",
+    "kind": "Model contracts, no personal contracts",
+    "region": "EU"
+   },
+   "cost": {
+    "type": "fixed",
+    "model": "Fixed monthly price",
+    "note": "Depends on the chosen tier"
+   },
+   "security": [
+    "Access with keys is off"
+   ],
+   "owner": "IT",
+   "source": "Design"
+  },
+  {
+   "id": "storage",
+   "name": "Storage account",
+   "short": "Model contracts",
+   "icon": "storage",
+   "zone": "azure",
+   "col": 2,
+   "row": 2,
+   "what": "Holds the documents behind the search index. HR delivers them, IT puts them in place.",
+   "status": "new",
+   "where": {
+    "Resource": "sthragentprod",
+    "Region": "West Europe"
+   },
+   "permissions": [
+    {
+     "role": "advisor",
+     "level": "edit",
+     "via": "Storage Blob Data Contributor on one container"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Contributor on the resource group, temporary"
+    }
+   ],
+   "data": {
+    "class": "internal",
+    "kind": "Model contracts and labour agreement",
+    "region": "EU",
+    "retention": "As long as the version applies"
+   },
+   "cost": {
+    "type": "usage",
+    "model": "Usage",
+    "note": "Per stored GB"
+   },
+   "security": [
+    "No public access"
+   ],
+   "owner": "HR",
+   "source": "Design"
+  },
+  {
+   "id": "hrsystem",
+   "name": "HR system",
+   "short": "Leave balance and records",
+   "icon": "external-system",
+   "zone": "external",
+   "row": 3,
+   "what": "The official record of leave. The solution reads the balance and books approved leave, nothing else.",
+   "status": "existing",
+   "where": {
+    "Supplier": "To be filled in",
+    "Type": "Cloud service"
+   },
+   "permissions": [
+    {
+     "role": "employee",
+     "level": "read",
+     "via": "Own file in the supplier portal"
+    },
+    {
+     "role": "advisor",
+     "level": "edit",
+     "via": "Role in the HR system"
+    }
+   ],
+   "data": {
+    "class": "sensitive",
+    "kind": "Employee files, including sick leave",
+    "region": "Set in the supplier contract"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Existing contract",
+    "note": "Check whether use of the API is included"
+   },
+   "security": [
+    "The solution does not read sick leave data"
+   ],
+   "owner": "HR",
+   "perEnvironment": {
+    "dev": "Test records",
+    "test": "Test records",
+    "prod": "Real records"
+   },
+   "source": "Design"
+  },
+  {
+   "id": "groups",
+   "name": "Access groups",
+   "short": "Permissions through groups",
+   "icon": "entra-id",
+   "zone": "identity",
+   "what": "Nobody gets permissions individually. Members of the group have access. People who leave lose it automatically.",
+   "status": "new",
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Groups Administrator"
+    }
+   ],
+   "data": {
+    "class": "internal",
+    "kind": "Group membership"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Existing license",
+    "note": "Part of Entra ID"
+   },
+   "owner": "IT",
+   "source": "Design"
+  },
+  {
+   "id": "ca",
+   "name": "Conditional Access",
+   "short": "Sign-in with MFA",
+   "icon": "conditional-access",
+   "zone": "identity",
+   "what": "Signing in requires multifactor authentication and a managed device.",
+   "status": "existing",
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Conditional Access Administrator"
+    }
+   ],
+   "data": {
+    "class": "none"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Existing license",
+    "note": "Requires Entra ID P1"
+   },
+   "owner": "IT",
+   "source": "Design"
+  },
+  {
+   "id": "mi",
+   "name": "Managed identities",
+   "short": "Services without a password",
+   "icon": "managed-identity",
+   "zone": "identity",
+   "what": "Azure services sign in to each other with their own identity, so there are no passwords that can leak or expire.",
+   "status": "new",
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Managed Identity Contributor"
+    }
+   ],
+   "data": {
+    "class": "none"
+   },
+   "cost": {
+    "type": "included",
+    "model": "No cost",
+    "note": "Part of Entra ID"
+   },
+   "owner": "IT",
+   "source": "Design"
+  },
+  {
+   "id": "pim",
+   "name": "Temporary admin rights",
+   "short": "Privileged Identity Management",
+   "icon": "entra-governance",
+   "zone": "identity",
+   "what": "Admins have no admin rights by default. They activate them for a few hours, with a reason that is logged.",
+   "status": "existing",
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "use",
+     "via": "Activates the role"
+    }
+   ],
+   "data": {
+    "class": "internal",
+    "kind": "Log of activations"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Existing license",
+    "note": "Requires Entra ID P2"
+   },
+   "owner": "IT",
+   "source": "Design"
+  },
+  {
+   "id": "dlp",
+   "name": "Data policies",
+   "short": "Which connectors are allowed",
+   "icon": "power-platform",
+   "zone": "operations",
+   "what": "Defines which connectors may be used together. Only the connectors of this solution are allowed in the HR environments.",
+   "status": "new",
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Power Platform Administrator"
+    }
+   ],
+   "data": {
+    "class": "none"
+   },
+   "cost": {
+    "type": "included",
+    "model": "No cost",
+    "note": "Part of Power Platform"
+   },
+   "owner": "IT",
+   "source": "Design"
+  },
+  {
+   "id": "purview",
+   "name": "Microsoft Purview",
+   "short": "Labels and audit log",
+   "icon": "purview",
+   "zone": "operations",
+   "what": "Sensitivity labels on the source documents and an audit log of the usage.",
+   "status": "existing",
+   "permissions": [
+    {
+     "role": "admin",
+     "level": "read",
+     "via": "Audit Reader"
+    }
+   ],
+   "data": {
+    "class": "confidential",
+    "kind": "Audit log"
+   },
+   "cost": {
+    "type": "included",
+    "model": "Existing license",
+    "note": "Scope depends on the Microsoft 365 license"
+   },
+   "owner": "Security",
+   "source": "Design"
+  },
+  {
+   "id": "monitor",
+   "name": "Application Insights",
+   "short": "Failures and usage",
+   "icon": "application-insights",
+   "zone": "operations",
+   "what": "Collects errors and response times of the agent, the contract agent and the API. IT gets an alert when something fails.",
+   "status": "new",
+   "permissions": [
+    {
+     "role": "maker",
+     "level": "read",
+     "via": "Monitoring Reader"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Monitoring Contributor"
+    }
+   ],
+   "data": {
+    "class": "internal",
+    "kind": "Technical logs without conversation content",
+    "region": "EU",
+    "retention": "90 days"
+   },
+   "cost": {
+    "type": "usage",
+    "model": "Usage",
+    "note": "Per GB of logs"
+   },
+   "owner": "IT",
+   "source": "Design"
+  },
+  {
+   "id": "budget",
+   "name": "Budget and alert",
+   "short": "Azure Cost Management",
+   "icon": "cost",
+   "zone": "operations",
+   "what": "Watches the usage of the agent and Foundry. IT and HR get a message at 50, 80 and 100 percent of the monthly budget.",
+   "status": "new",
+   "permissions": [
+    {
+     "role": "advisor",
+     "level": "read",
+     "via": "Cost Management Reader"
+    },
+    {
+     "role": "admin",
+     "level": "manage",
+     "via": "Cost Management Contributor"
+    }
+   ],
+   "data": {
+    "class": "none"
+   },
+   "cost": {
+    "type": "included",
+    "model": "No cost",
+    "note": "Part of Azure"
+   },
+   "owner": "IT",
+   "source": "Design"
+  }
+ ],
+ "connections": [
+  {
+   "id": "ask",
+   "from": "employee",
+   "to": "teams",
+   "what": "Asks a question",
+   "identity": "Account of the employee",
+   "class": "confidential"
+  },
+  {
+   "id": "channel",
+   "from": "teams",
+   "to": "agent",
+   "what": "Passes on the question",
+   "identity": "Account of the employee",
+   "class": "confidential"
+  },
+  {
+   "id": "policy",
+   "from": "agent",
+   "to": "sharepoint",
+   "what": "Searches the current policy",
+   "identity": "Account of the employee",
+   "class": "internal"
+  },
+  {
+   "id": "start",
+   "from": "agent",
+   "to": "flow",
+   "what": "Starts the leave request",
+   "identity": "Account of the employee",
+   "class": "confidential"
+  },
+  {
+   "id": "request",
+   "from": "flow",
+   "to": "approval",
+   "what": "Asks for approval",
+   "identity": "Service account of the flow",
+   "class": "confidential"
+  },
+  {
+   "id": "decide",
+   "from": "manager",
+   "to": "approval",
+   "what": "Approves or rejects",
+   "identity": "Account of the manager",
+   "class": "confidential"
+  },
+  {
+   "id": "api",
+   "from": "flow",
+   "to": "apim",
+   "what": "Reads balance, books leave",
+   "identity": "Service account of the flow",
+   "class": "confidential",
+   "protocol": "HTTPS, custom connector"
+  },
+  {
+   "id": "key",
+   "from": "apim",
+   "to": "keyvault",
+   "what": "Gets the key",
+   "identity": "Managed identity",
+   "class": "confidential"
+  },
+  {
+   "id": "book",
+   "from": "apim",
+   "to": "hrsystem",
+   "what": "Runs the allowed action",
+   "identity": "Key from Key Vault",
+   "class": "confidential",
+   "protocol": "HTTPS, REST"
+  },
+  {
+   "id": "log",
+   "from": "flow",
+   "to": "dataverse",
+   "what": "Records request and decision",
+   "identity": "Service account of the flow",
+   "class": "confidential"
+  },
+  {
+   "id": "contract",
+   "from": "agent",
+   "to": "contractagent",
+   "what": "Passes on a contract question",
+   "identity": "Connection to the Foundry agent",
+   "class": "confidential"
+  },
+  {
+   "id": "write",
+   "from": "contractagent",
+   "to": "model",
+   "what": "Has the answer written",
+   "identity": "Identity of the project",
+   "class": "confidential"
+  },
+  {
+   "id": "find",
+   "from": "contractagent",
+   "to": "search",
+   "what": "Finds the right passage",
+   "identity": "Identity of the project",
+   "class": "internal"
+  },
+  {
+   "id": "index",
+   "from": "search",
+   "to": "storage",
+   "what": "Reads the documents",
+   "identity": "Managed identity",
+   "class": "internal"
+  },
+  {
+   "id": "openapp",
+   "from": "advisor",
+   "to": "hrapp",
+   "what": "Handles an exception",
+   "identity": "Account of the advisor",
+   "class": "confidential"
+  },
+  {
+   "id": "appread",
+   "from": "hrapp",
+   "to": "dataverse",
+   "what": "Reads and edits requests",
+   "identity": "Account of the advisor",
+   "class": "confidential"
+  }
+ ],
+ "story": [
+  {
+   "title": "An employee asks for leave",
+   "text": "Sam types in Teams: I want Friday off. No separate portal is needed.",
+   "connections": [
+    "ask"
+   ],
+   "components": [
+    "employee",
+    "teams"
+   ]
+  },
+  {
+   "title": "The agent knows who is asking",
+   "text": "The question arrives under Sam's account. Everything that follows stays within Sam's permissions.",
+   "connections": [
+    "channel"
+   ],
+   "components": [
+    "teams",
+    "agent"
+   ]
+  },
+  {
+   "title": "Policy first",
+   "text": "The agent checks the current policy for rules about single days off.",
+   "connections": [
+    "policy"
+   ],
+   "components": [
+    "agent",
+    "sharepoint"
+   ]
+  },
+  {
+   "title": "The flow takes over",
+   "text": "Booking leave is a fixed process. A flow does it, so it works the same way every time.",
+   "connections": [
+    "start"
+   ],
+   "components": [
+    "agent",
+    "flow"
+   ]
+  },
+  {
+   "title": "The balance is checked",
+   "text": "The flow asks for the balance through one secured gateway. The key of the HR system stays in Key Vault.",
+   "connections": [
+    "api",
+    "key",
+    "book"
+   ],
+   "components": [
+    "flow",
+    "apim",
+    "keyvault",
+    "hrsystem"
+   ]
+  },
+  {
+   "title": "A person decides",
+   "text": "The manager gets an email and approves. Without approval, nothing happens.",
+   "connections": [
+    "request",
+    "decide"
+   ],
+   "components": [
+    "flow",
+    "approval",
+    "manager"
+   ]
+  },
+  {
+   "title": "Recorded and easy to find",
+   "text": "Request and decision are stored in Dataverse. HR sees them in the admin app.",
+   "connections": [
+    "log",
+    "appread"
+   ],
+   "components": [
+    "flow",
+    "dataverse",
+    "hrapp"
+   ]
+  },
+  {
+   "title": "And a question about the contract?",
+   "text": "Then the agent calls in a specialist. It finds the right passage and names the source.",
+   "connections": [
+    "contract",
+    "find",
+    "write"
+   ],
+   "components": [
+    "agent",
+    "contractagent",
+    "search",
+    "model"
+   ]
+  }
+ ],
+ "routes": {
+  "description": "The agent recognises three kinds of questions. Each kind uses a different source or connector. If nothing fits, the question goes to a person at HR.",
+  "start": "topic",
+  "steps": [
+   {
+    "id": "topic",
+    "kind": "question",
+    "title": "What is the question about?",
+    "text": "The agent compares the question with the description of each tool.",
+    "decides": "agent",
+    "basedOn": "The description of each tool and the instructions",
+    "component": "agent",
+    "connections": [
+     "ask",
+     "channel"
+    ],
+    "next": [
+     {
+      "step": "policy",
+      "when": "Rules and policy"
+     },
+     {
+      "step": "period",
+      "when": "Time off"
+     },
+     {
+      "step": "contract",
+      "when": "Contract terms"
+     },
+     {
+      "step": "hr",
+      "when": "Something else",
+      "fallback": true
+     }
+    ]
+   },
+   {
+    "id": "policy",
+    "kind": "action",
+    "title": "Searches the HR policy",
+    "text": "Only documents the employee can open.",
+    "component": "sharepoint",
+    "connections": [
+     "policy"
+    ],
+    "connector": "SharePoint, as knowledge source",
+    "action": "Search",
+    "next": [
+     {
+      "step": "answer",
+      "when": "Found"
+     },
+     {
+      "step": "hr",
+      "when": "Nothing found"
+     }
+    ]
+   },
+   {
+    "id": "period",
+    "kind": "question",
+    "title": "Is the period clear?",
+    "text": "Without a start and end date the flow does not start.",
+    "decides": "rule",
+    "component": "agent",
+    "next": [
+     {
+      "step": "dates",
+      "when": "No"
+     },
+     {
+      "step": "balance",
+      "when": "Yes"
+     }
+    ]
+   },
+   {
+    "id": "dates",
+    "kind": "action",
+    "title": "Asks for the dates",
+    "text": "One short question in the conversation.",
+    "component": "agent",
+    "connector": "Question in the conversation",
+    "next": [
+     {
+      "step": "period"
+     }
+    ]
+   },
+   {
+    "id": "balance",
+    "kind": "action",
+    "title": "Checks the balance",
+    "text": "The flow reads the balance through the secured gateway.",
+    "component": "flow",
+    "connections": [
+     "start",
+     "api",
+     "key",
+     "book"
+    ],
+    "connector": "Custom connector HR system",
+    "action": "Read balance",
+    "next": [
+     {
+      "step": "approve",
+      "when": "Enough"
+     },
+     {
+      "step": "short",
+      "when": "Not enough"
+     },
+     {
+      "step": "hr",
+      "when": "System does not respond"
+     }
+    ]
+   },
+   {
+    "id": "approve",
+    "kind": "question",
+    "title": "Does the manager approve?",
+    "text": "The manager decides from the email.",
+    "decides": "human",
+    "component": "approval",
+    "connections": [
+     "request",
+     "decide"
+    ],
+    "connector": "Approvals and Outlook",
+    "next": [
+     {
+      "step": "booking",
+      "when": "Yes"
+     },
+     {
+      "step": "rejected",
+      "when": "No"
+     }
+    ]
+   },
+   {
+    "id": "booking",
+    "kind": "action",
+    "title": "Books the leave",
+    "text": "First in the HR system, then in the log.",
+    "component": "hrsystem",
+    "connections": [
+     "api",
+     "book",
+     "log"
+    ],
+    "connector": "Custom connector, Dataverse",
+    "action": "Book leave, add a row",
+    "next": [
+     {
+      "step": "booked",
+      "when": "Done"
+     },
+     {
+      "step": "hr",
+      "when": "Failed"
+     }
+    ]
+   },
+   {
+    "id": "contract",
+    "kind": "action",
+    "title": "Asks the contract agent",
+    "text": "The specialist finds the passage and names the source.",
+    "component": "contractagent",
+    "connections": [
+     "contract",
+     "find",
+     "write"
+    ],
+    "connector": "Connected agent in Foundry",
+    "next": [
+     {
+      "step": "answer",
+      "when": "Passage found"
+     },
+     {
+      "step": "hr",
+      "when": "In doubt"
+     }
+    ]
+   },
+   {
+    "id": "answer",
+    "kind": "end",
+    "title": "Answer with source",
+    "text": "The employee sees which document the answer comes from."
+   },
+   {
+    "id": "hr",
+    "kind": "end",
+    "title": "On to an HR advisor",
+    "text": "The agent makes nothing up and says who can help.",
+    "component": "advisor"
+   },
+   {
+    "id": "short",
+    "kind": "end",
+    "title": "Explains how much is left",
+    "text": "No request is created."
+   },
+   {
+    "id": "rejected",
+    "kind": "end",
+    "title": "Reports the rejection",
+    "text": "With the reason from the manager."
+   },
+   {
+    "id": "booked",
+    "kind": "end",
+    "title": "Leave is booked",
+    "text": "The employee gets a confirmation in Teams."
+   }
+  ],
+  "examples": [
+   {
+    "question": "Can I work from home abroad?",
+    "route": [
+     "topic",
+     "policy",
+     "answer"
+    ]
+   },
+   {
+    "question": "I want Friday off",
+    "route": [
+     "topic",
+     "period",
+     "balance",
+     "approve",
+     "booking",
+     "booked"
+    ]
+   },
+   {
+    "question": "What is my notice period?",
+    "route": [
+     "topic",
+     "contract",
+     "answer"
+    ]
+   },
+   {
+    "question": "I have a conflict with a colleague",
+    "route": [
+     "topic",
+     "hr"
+    ]
+   }
+  ]
+ },
+ "risks": [
+  {
+   "title": "Outdated policy on the site",
+   "severity": "medium",
+   "components": [
+    "sharepoint"
+   ],
+   "mitigation": "HR assigns an owner per document and checks every quarter.",
+   "owner": "HR",
+   "status": "open"
+  },
+  {
+   "title": "The link to the Foundry agent may still be in preview",
+   "severity": "high",
+   "components": [
+    "agent",
+    "contractagent"
+   ],
+   "mitigation": "Check the status before go-live. If it is still in preview, phase 1 starts without contract questions.",
+   "owner": "Project team",
+   "status": "open"
+  },
+  {
+   "title": "Usage grows unnoticed",
+   "severity": "low",
+   "components": [
+    "agent",
+    "model",
+    "budget"
+   ],
+   "mitigation": "Budget with alerts at 50, 80 and 100 percent.",
+   "owner": "IT",
+   "status": "covered"
+  },
+  {
+   "title": "The HR system holds sick leave data",
+   "severity": "high",
+   "components": [
+    "hrsystem",
+    "apim"
+   ],
+   "mitigation": "API Management only allows reading the balance, booking leave and cancelling leave.",
+   "owner": "IT",
+   "status": "covered"
+  }
+ ],
+ "decisions": [
+  {
+   "decision": "Copilot Studio for the conversation, Foundry for contract questions",
+   "why": "HR can maintain the agent. Only searching long documents needs its own settings."
+  },
+  {
+   "decision": "A person always approves leave",
+   "why": "A decision about an employee should not be made by an agent."
+  },
+  {
+   "decision": "One gateway to the HR system",
+   "why": "One place to control and see what the solution may do."
+  }
+ ]
+}

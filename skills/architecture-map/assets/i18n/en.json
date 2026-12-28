@@ -1,0 +1,20 @@
+{
+ "overview": "Overview", "story": "Follow the question", "routes": "Routes", "permissions": "Permissions", "data": "Data", "cost": "Cost", "risks": "Risks", "environments": "Environments", "documentation": "Documentation",
+ "architecture": "Architecture", "exampleNote": "Example with fictional data",
+ "search": "Find a component", "light": "Light", "dark": "Dark", "print": "Print", "present": "Present", "stop": "Stop", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "fit": "Fit to screen", "previous": "Previous", "next": "Next", "again": "Start again",
+ "use": "Use", "read": "Read", "edit": "Edit", "manage": "Manage", "noAccess": "none",
+ "none": "No data", "public": "Public", "internal": "Internal", "confidential": "Confidential", "sensitive": "Sensitive",
+ "high": "High", "medium": "Medium", "low": "Low", "risk_high": "High risk", "risk_medium": "Medium risk", "risk_low": "Low risk",
+ "open": "Open", "partly": "Partly covered", "covered": "Covered",
+ "existing": "Existing", "new": "New", "changing": "Changing", "unconfirmed": "Unconfirmed",
+ "usage": "Usage, differs per month", "fixed": "Fixed amount or license", "included": "Already in place or no cost",
+ "by_agent": "Agent decides", "by_rule": "Fixed rule", "by_user": "User decides", "by_human": "A person approves",
+ "byText_agent": "Chooses based on instructions and descriptions. The outcome can vary, so testing is needed.", "byText_rule": "A fixed condition. Works the same every time.", "byText_user": "Depends on what the user says.", "byText_human": "Someone approves or rejects.",
+ "routesTitle": "Which question takes which route", "routesHint": "Click an example question above the map, or click a step.", "whoDecides": "Who decides at a choice", "exampleQuestion": "Example question", "showOnMap": "Show on the map", "allRoutes": "All routes", "backToRoutes": "Back to the routes", "continueAt": "Continue at:", "decides": "Who decides", "basedOn": "Based on", "uses": "Uses", "action": "Action", "component": "Component", "whatNext": "What happens next", "always": "Always", "howHere": "How you get here", "inRoutes": "In the routes",
+ "connection": "Connection", "connections": "Connections", "components": "Components", "from": "From", "to": "To", "toLower": "to", "fromLower": "from", "identity": "Identity", "protocol": "Protocol", "what": "What",
+ "where": "Where it lives", "whoMay": "Who can do what", "kind": "Kind", "sensitivity": "Sensitivity", "storage": "Stored in", "retention": "Retention", "model": "Model", "note": "Note", "security": "Security", "perEnvironment": "Per environment", "ownership": "Ownership", "owner": "Owner", "source": "Source",
+ "group": "Group", "accessTo": "Access to {n} components", "risksTitle": "Risks and mitigations", "risksHint": "Click a risk to see where it applies.", "dataTitle": "Where the data is", "dataHint": "Per component: which data, where and for how long.", "costTitle": "What you pay for", "costHint": "Usage can differ per month. The rest is fixed or already in place.",
+ "atAGlance": "{title} at a glance", "nComponents": "components", "nConnections": "connections", "nRisks": "open risks", "clickHint": "Click a component or line for details.", "numbersHint": "The numbers belong to the Follow the question tab.", "decisions": "Key decisions",
+ "type": "Type", "access": "Access", "gate": "Before the release to here", "environmentsTitle": "From development to production", "environmentsHint": "Building happens in the first environment. The other environments only receive changes through a release.",
+ "place": "Zone", "whatItDoes": "What it does", "status": "Status", "route": "Route", "stepsTitle": "Steps and choices", "step": "Step", "explanation": "Explanation", "after": "Next", "rolesTitle": "Roles and groups", "role": "Role", "risk": "Risk", "severity": "Severity", "mitigation": "Mitigation", "decision": "Decision", "why": "Why"
+}

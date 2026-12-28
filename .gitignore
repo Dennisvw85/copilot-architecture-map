@@ -1,0 +1,7 @@
+__pycache__/
+.DS_Store
+skills/architecture-map/assets/icons-microsoft/
+
+# Real maps contain customer details. Keep them out of this repository.
+/maps/
+/output/

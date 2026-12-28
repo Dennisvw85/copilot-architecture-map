@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="@@LANG@@" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@@TITLE@@</title>
+<style>
+@@CSS@@
+@@BRANDCSS@@
+</style>
+</head>
+<body>
+<header>@@LOGO@@<div class="heading"><h1 id="title"></h1><p id="subtitle"></p></div>
+<div class="tools"><input id="search" type="search" list="names"><datalist id="names"></datalist><button id="theme"></button><button id="print"></button><button id="present"></button></div></header>
+<nav role="tablist" id="tabs"></nav>
+<main id="canvas"><div id="stage"></div><div id="tree"></div><div id="options"></div><div id="zoom"><button id="out">−</button><button id="in">+</button><button id="fit" class="wide"></button></div></main>
+<aside id="panel" aria-live="polite"></aside>
+<div id="sheet"></div>
+<div id="player"><div class="nr" id="step-nr"></div><div><h2 id="step-title"></h2><p id="step-text"></p></div><div class="buttons"><button id="back"></button><button id="next" class="main"></button></div></div>
+<div id="footer"></div>
+<script>
+{
+const D=@@DATA@@;
+const ICONS=@@ICONS@@;
+const L=@@LABELS@@;
+@@SCRIPT@@
+}
+</script>
+</body>
+</html>
